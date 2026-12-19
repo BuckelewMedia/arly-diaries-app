@@ -777,15 +777,15 @@ let CONVO=[],micTarget='tx',micWas=false;
 async function interp(text,who){
  // Step 1 (fast): just the translation, so it can be spoken right away.
  const task=who==='them'?`A Japanese speaker just said this to a traveler (it may be imperfect speech-to-text): "${text}". Translate it.`:`The traveler wants to say this to a Japanese person: "${text}". If it is already Japanese, keep its meaning and make it natural and polite. Give the best natural, polite Japanese way to say it.`;
- const prompt=`You are a kind interpreter for a traveler in Japan. ${task}\n${rules()}\nReturn only JSON: {"japanese":"","hiragana":"","romaji":"","meaning":""}`;
+ const prompt=`You are a quick interpreter for a traveler in Japan. ${task}\nReply with only this JSON and nothing else: {"japanese":"","meaning":""} ("meaning" is in ${LANG[S.lang]}).`;
  return sample.json(prompt,{modelTier:'default',fast:true});
 }
 async function moreFor(c){
  // Step 2 (in the background): a politeness tip and likely replies.
  const who=c.who,o=c.o;
  const task=who==='them'?`A Japanese speaker said to a traveler: "${o.japanese}" (meaning: "${o.meaning}"). Give 3 short, polite replies the traveler could say back.`:`A traveler just said to a Japanese person: "${o.japanese}" (meaning: "${o.meaning}"). Give 3 short replies the Japanese person is likely to answer with.`;
- const prompt=`You are a kind interpreter for a traveler in Japan. ${task}\n${rules()}\nAlso add "tip": one short sentence in ${LANG[S.lang]} on politeness or context, or "" if none.\nReturn only JSON: {"tip":"","replies":[{"japanese":"","hiragana":"","romaji":"","meaning":""}]}`;
- try{const m=await sample.json(prompt,{modelTier:'default',fast:true});if(m){if(m.tip)o.tip=m.tip;if(Array.isArray(m.replies))o.replies=m.replies;if(CONVO[CONVO.length-1]===c){const op=[...document.querySelectorAll('#out details')].map(d=>d.open);renderConvo(false);document.querySelectorAll('#out details').forEach((d,i)=>{if(op[i])d.open=true})}}}catch(e){}
+ const prompt=`You are a kind interpreter for a traveler in Japan. ${task}\n${rules()}\nAlso add "tip": one short sentence in ${LANG[S.lang]} on politeness or context, or "" if none.\nAlso give "hiragana" (with spaces between words) and "romaji" for "${o.japanese}".\nReturn only JSON: {"hiragana":"","romaji":"","tip":"","replies":[{"japanese":"","hiragana":"","romaji":"","meaning":""}]}`;
+ try{const m=await sample.json(prompt,{modelTier:'default',fast:true});if(m){if(m.hiragana&&!o.hiragana)o.hiragana=m.hiragana;if(m.romaji&&!o.romaji)o.romaji=m.romaji;if(m.tip)o.tip=m.tip;if(Array.isArray(m.replies))o.replies=m.replies;if(CONVO[CONVO.length-1]===c){const op=[...document.querySelectorAll('#out details')].map(d=>d.open);renderConvo(false);document.querySelectorAll('#out details').forEach((d,i)=>{if(op[i])d.open=true})}}}catch(e){}
 }
 function errMsg(e){if(window.ARLY_WEB&&e&&e.message&&/AI service error|AI key|Not allowed|Failed to fetch|Load failed/.test(e.message))return tr('Translation didn’t work.')+' ('+e.message+')';return e?.code==='rate_limited'?'Too many requests. Wait a moment and try again.':e?.code==='not_granted'?'Live translation is turned off for this page. The phrasebook still works.':'That didn’t work. Try again.'}
 async function turn(text,who,statusId){
