@@ -38,6 +38,23 @@
     planned: {en: 'Planned with', es: 'Planeado con', it: 'Pianificato con', pt: 'Planejado com', fr: 'Planifié avec', de: 'Geplant mit'},
     nosound: {en: 'Saved without clip sound: this browser can’t record it.', es: 'Guardado sin el sonido de los clips: este navegador no puede grabarlo.', it: 'Salvato senza audio delle clip: questo browser non può registrarlo.', pt: 'Salvo sem o som dos clipes: este navegador não consegue gravá-lo.', fr: 'Enregistré sans le son des clips : ce navigateur ne peut pas l’enregistrer.', de: 'Ohne Clip-Ton gespeichert: Dieser Browser kann ihn nicht aufnehmen.'},
     badclip: {en: 'One clip couldn’t be opened and was skipped.', es: 'Un clip no se pudo abrir y se omitió.', it: 'Una clip non si è aperta ed è stata saltata.', pt: 'Um clipe não abriu e foi pulado.', fr: 'Un clip n’a pas pu s’ouvrir et a été ignoré.', de: 'Ein Clip ließ sich nicht öffnen und wurde übersprungen.'},
+    stopsH: {en: 'Today’s stops: tick what to show on screen', es: 'Paradas de hoy: marca lo que quieres mostrar', it: 'Tappe di oggi: spunta cosa mostrare', pt: 'Paradas de hoje: marque o que mostrar', fr: 'Étapes du jour : cochez ce qui s’affiche', de: 'Heutige Stopps: wähle, was gezeigt wird'},
+    stopsHint: {en: 'Notes and plans with friends start unticked. Tap ✎ to edit the wording.', es: 'Las notas y planes con amigos empiezan sin marcar. Toca ✎ para editar.', it: 'Note e piani con amici partono non spuntati. Tocca ✎ per modificare.', pt: 'Notas e planos com amigos começam desmarcados. Toque em ✎ para editar.', fr: 'Les notes et plans entre amis sont décochés. Touchez ✎ pour modifier.', de: 'Notizen und Pläne mit Freunden sind abgewählt. Tippe ✎ zum Bearbeiten.'},
+    noStops: {en: 'This day has no stops yet.', es: 'Este día aún no tiene paradas.', it: 'Questo giorno non ha ancora tappe.', pt: 'Este dia ainda não tem paradas.', fr: 'Ce jour n’a pas encore d’étapes.', de: 'Dieser Tag hat noch keine Stopps.'},
+    timeF: {en: 'Time line (e.g. 6 AM • Morning stroll)', es: 'Línea de hora (ej. 6 AM • Paseo)', it: 'Riga orario (es. 6 AM • Passeggiata)', pt: 'Linha de horário (ex. 6 AM • Passeio)', fr: 'Ligne horaire (ex. 6 AM • Balade)', de: 'Zeitzeile (z. B. 6 AM • Spaziergang)'},
+    nameF: {en: 'Place', es: 'Lugar', it: 'Luogo', pt: 'Lugar', fr: 'Lieu', de: 'Ort'},
+    tagF: {en: 'Short line under it', es: 'Frase corta debajo', it: 'Frase breve sotto', pt: 'Frase curta embaixo', fr: 'Petite phrase dessous', de: 'Kurze Zeile darunter'},
+    onScreen: {en: 'On screen for this one', es: 'En pantalla para este', it: 'Sullo schermo per questo', pt: 'Na tela para este', fr: 'À l’écran pour celui-ci', de: 'Auf dem Bildschirm hierfür'},
+    autoOpt: {en: 'Auto (in order)', es: 'Auto (en orden)', it: 'Auto (in ordine)', pt: 'Auto (em ordem)', fr: 'Auto (dans l’ordre)', de: 'Auto (der Reihe nach)'},
+    noneOpt: {en: 'Nothing', es: 'Nada', it: 'Niente', pt: 'Nada', fr: 'Rien', de: 'Nichts'},
+    titleH: {en: 'Title card', es: 'Tarjeta de título', it: 'Titolo iniziale', pt: 'Cartão de título', fr: 'Carte titre', de: 'Titelkarte'},
+    l1: {en: 'My day {n} itinerary', es: 'Mi itinerario del día {n}', it: 'Il mio itinerario del giorno {n}', pt: 'Meu roteiro do dia {n}', fr: 'Mon itinéraire du jour {n}', de: 'Meine Route an Tag {n}'},
+    l2: {en: 'For a smooth day in', es: 'Para un día tranquilo en', it: 'Per una giornata tranquilla a', pt: 'Para um dia tranquilo em', fr: 'Pour une journée sereine à', de: 'Für einen entspannten Tag in'},
+    recapOpt: {en: 'Add a recap card with all the stops and times', es: 'Agregar un resumen con todas las paradas y horas', it: 'Aggiungi un riepilogo con tappe e orari', pt: 'Adicionar um resumo com paradas e horários', fr: 'Ajouter un récap des étapes et horaires', de: 'Zusammenfassung mit allen Stopps und Zeiten'},
+    recapT: {en: 'My itinerary', es: 'Mi itinerario', it: 'Il mio itinerario', pt: 'Meu roteiro', fr: 'Mon itinéraire', de: 'Meine Route'},
+    dayWord: {en: 'Day', es: 'Día', it: 'Giorno', pt: 'Dia', fr: 'Jour', de: 'Tag'},
+    saveFor: {en: 'Save this for your', es: 'Guarda esto para tu', it: 'Salvalo per il tuo', pt: 'Salve isto para sua', fr: 'Enregistrez ceci pour votre', de: 'Speicher das für deine'},
+    japanTrip: {en: 'Japan trip', es: 'viaje a Japón', it: 'viaggio in Giappone', pt: 'viagem ao Japão', fr: 'voyage au Japon', de: 'Japanreise'},
     close: {en: 'Close', es: 'Cerrar', it: 'Chiudi', pt: 'Fechar', fr: 'Fermer', de: 'Schließen'}
   };
   const SIZE = [720, 1280], OUT = [1080, 1920], FPS = 30, MAX = 10, PHOTO_D = 2.6, END_D = 2.6, LENS = [2, 3, 5];
@@ -60,13 +77,38 @@
     const b = document.createElement('button'); b.className = 'ghost'; b.id = 'reelBtn'; b.textContent = W(T.btn); tools.appendChild(b);
   };
 
+  // ----- Today's stops: which ones show, and their wording (remembered per day) -----
+  let stops = [], editing = -1;
+  const PERSONAL = /(-san\b|さん|friend|'s (house|home|place)|\bhouse\b|\bhome\b|\bleave\b|leaving|depart|check[ -]?(in|out)|\brest\b|sleep|airbnb|hotel or|\bpack|travel day|→|->|\bfly\b|flight|in transit|overnight)/i;
+  const stopKey = () => { try { return 'ad-reelStops:' + (window.getTrip().name || '') + ':' + window.S.day; } catch (e) { return 'ad-reelStops'; } };
+  function shortTag(note) { let t = String(note || '').trim(); if (!t || PERSONAL.test(t) || /\d{3}-\d{4}|〒|\b\d+-\d+\b.*,|,\s*[A-Z][a-z]+\s+\d/.test(t)) return ''; if (t.length > 46) t = t.slice(0, 46).replace(/\s+\S*$/, '') + '…'; return t; }
+  function loadStops() {
+    const d = dayData(), saved = store.get(stopKey(), {});
+    stops = d.stops.map((x, i) => Object.assign({id: i, on: !PERSONAL.test(x.n), time: String(x.t || '').toUpperCase(), name: x.n, tag: shortTag(x.note)}, saved[i] || {}, {id: i}));
+  }
+  function saveStops() { const o = {}; stops.forEach(x => { o[x.id] = {on: x.on, time: x.time, name: x.name, tag: x.tag}; }); store.set(stopKey(), o); }
+  // Which stop shows on each photo/clip: chosen ones first, the rest spread in order over "Auto" items (the 1st item carries the title)
+  function assignStops() {
+    const on = stops.filter(x => x.on), res = items.map(() => null), autoIdx = [];
+    items.forEach((it, i) => { const v = it.stopId == null ? 'auto' : it.stopId; if (v === 'none') return; if (v === 'auto') { if (i > 0) autoIdx.push(i); return; } const st = stops.find(x => x.id === v); if (st && st.on) res[i] = st; });
+    const m = on.length, n = autoIdx.length;
+    if (m && n) autoIdx.forEach((ix, k) => { res[ix] = on[Math.min(m - 1, Math.floor(k * m / n))]; });
+    return res;
+  }
+  function renderStops() {
+    const box = $('reelStops'); if (!box) return;
+    if (!stops.length) { box.innerHTML = `<p class="muted" style="font-size:14px;margin:4px 0">${esc(W(T.noStops))}</p>`; return; }
+    box.innerHTML = stops.map(x => `<div class="rs-row"><label><input type="checkbox" data-son="${x.id}" ${x.on ? 'checked' : ''}> <span>${x.time ? `<small>${esc(x.time)}</small> ` : ''}<b>${esc(x.name)}</b></span></label><button class="ghost rs-e" data-sedit="${x.id}" aria-label="✎">✎</button></div>
+      ${editing === x.id ? `<div class="rs-ed"><label>${esc(W(T.timeF))}<input type="text" data-sf="time" data-sid="${x.id}" value="${esc(x.time)}" maxlength="40"></label><label>${esc(W(T.nameF))}<input type="text" data-sf="name" data-sid="${x.id}" value="${esc(x.name)}" maxlength="50"></label><label>${esc(W(T.tagF))}<input type="text" data-sf="tag" data-sid="${x.id}" value="${esc(x.tag)}" maxlength="60"></label></div>` : ''}`).join('');
+  }
+
   function dayData() {
     const t = window.getTrip(), d = t.days[window.S.day] || {};
     return {
       day: window.S.day + 1,
       area: ($('tripArea') && $('tripArea').textContent.trim()) || d.a || 'Japan',
       title: ($('tripName') && $('tripName').textContent.trim()) || t.name || '',
-      stops: (d.i || []).filter(s => s && s[1]).slice(0, 9).map(s => ({t: s[0] || '', n: String(s[1]).replace(/^Coffee:\s*/, ''), j: s[2] || '', note: String(s[4] || '').split(/[.·]/)[0].slice(0, 80)}))
+      stops: (d.i || []).filter(s => s && s[1]).slice(0, 14).map(s => ({t: s[0] || '', n: String(s[1]).replace(/^Coffee:\s*/, ''), j: s[2] || '', note: String(s[4] || '').split(/[.·]/)[0].slice(0, 80)}))
     };
   }
   const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
@@ -174,7 +216,8 @@
   const fmt = s => (Math.round(s * 10) / 10).toString().replace(/\.0$/, '') + 's';
   function renderItems() {
     const L = $('reelItems'); if (!L) return;
-    L.innerHTML = items.map((it, i) => `<div class="ri${i === sel ? ' on' : ''}" data-ri="${i}">${it.thumb ? `<img src="${esc(it.thumb)}" alt="">` : '<span class="ri-v">🎬</span>'}${it.type === 'vid' ? `<em>${it.auto === true ? '✨' : '▶'} ${fmt(it.len)}</em>` : ''}<button class="ri-x" data-rx="${i}" aria-label="${esc(W(T.remove))}">✕</button>${i > 0 ? `<button class="ri-l" data-rl="${i}" aria-label="${esc(W(T.earlier))}">‹</button>` : ''}</div>`).join('');
+    const asg = assignStops(), onList = stops.filter(x => x.on);
+    L.innerHTML = items.map((it, i) => `<div class="ri${i === sel ? ' on' : ''}" data-ri="${i}">${it.thumb ? `<img src="${esc(it.thumb)}" alt="">` : '<span class="ri-v">🎬</span>'}${it.type === 'vid' ? `<em>${it.auto === true ? '✨' : '▶'} ${fmt(it.len)}</em>` : ''}${i === 0 ? '<i class="ri-s">T</i>' : (asg[i] ? `<i class="ri-s">${onList.indexOf(asg[i]) + 1}</i>` : '')}<button class="ri-x" data-rx="${i}" aria-label="${esc(W(T.remove))}">✕</button>${i > 0 ? `<button class="ri-l" data-rl="${i}" aria-label="${esc(W(T.earlier))}">‹</button>` : ''}</div>`).join('');
     const p = items.filter(x => x.type === 'img').length, v = items.length - p;
     $('reelCount').textContent = items.length ? W(T.count).replace('{p}', p).replace('{v}', v) + (v ? ' · ' + W(T.hint) : '') : '';
     $('reelAddLbl').style.display = items.length >= MAX ? 'none' : '';
@@ -184,14 +227,17 @@
   function renderTrim() {
     const box = $('reelTrim'), it = items[sel], pv = $('reelPrev');
     if (!box) return;
-    if (!it || it.type !== 'vid') { box.hidden = true; if (pv) { pv.pause(); pv.removeAttribute('src'); try { pv.load(); } catch (e) {} } return; }
+    if (!it) { box.hidden = true; if (pv) { pv.pause(); pv.removeAttribute('src'); try { pv.load(); } catch (e) {} } return; }
     box.hidden = false;
+    const cur = it.stopId == null ? 'auto' : it.stopId;
+    const pick = `<label style="display:block;margin:10px 0 0;font-weight:600">${esc(W(T.onScreen))}<select id="reelStopSel" style="display:block;width:100%;min-height:42px;margin-top:4px;border:1px solid var(--line);border-radius:12px;padding:0 10px;font-size:16px;background:var(--card)"><option value="auto" ${cur === 'auto' ? 'selected' : ''}>${esc(W(T.autoOpt))}</option><option value="none" ${cur === 'none' ? 'selected' : ''}>${esc(W(T.noneOpt))}</option>${stops.filter(x => x.on).map(x => `<option value="${x.id}" ${cur === x.id ? 'selected' : ''}>${esc((x.time ? x.time + ' · ' : '') + x.name)}</option>`).join('')}</select></label>`;
+    if (it.type !== 'vid') { if (pv) { pv.pause(); } box.innerHTML = `<img src="${esc(it.thumb)}" alt="" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:#000">` + pick; return; }
     const maxStart = Math.max(0, it.dur - it.len);
     box.innerHTML = `<video id="reelPrev" muted playsinline webkit-playsinline loop style="width:100%;max-height:260px;border-radius:14px;background:#000;object-fit:contain"></video>
       <label style="display:block;margin:8px 0 2px;font-weight:600">${esc(W(T.start))}: <span id="reelStartV">${fmt(it.start)}</span></label>
       ${it.auto === true ? `<p class="muted" style="margin:0 0 4px;font-size:13px">${esc(W(T.autoNote))}</p>` : ''}
       <input type="range" id="reelStart" min="0" max="${maxStart.toFixed(2)}" step="0.1" value="${it.start.toFixed(2)}" style="width:100%" ${maxStart <= 0 ? 'disabled' : ''}>
-      <div class="row" style="gap:6px;align-items:center;margin-top:6px"><b>${esc(W(T.len))}</b>${LENS.filter(n => n <= Math.max(2, it.dur + 0.05)).map(n => `<button class="${Math.abs(it.len - Math.min(n, it.dur)) < 0.05 ? '' : 'ghost'}" data-len="${n}" style="min-height:36px;padding:0 14px">${n}s</button>`).join('')}</div>`;
+      <div class="row" style="gap:6px;align-items:center;margin-top:6px"><b>${esc(W(T.len))}</b>${LENS.filter(n => n <= Math.max(2, it.dur + 0.05)).map(n => `<button class="${Math.abs(it.len - Math.min(n, it.dur)) < 0.05 ? '' : 'ghost'}" data-len="${n}" style="min-height:36px;padding:0 14px">${n}s</button>`).join('')}</div>` + pick;
     const v = $('reelPrev'); v.src = it.url;
     v.addEventListener('loadedmetadata', () => { v.currentTime = it.start; v.play().catch(() => {}); }, {once: true});
     v.addEventListener('timeupdate', () => { const c = items[sel]; if (c && (v.currentTime > c.start + c.len || v.currentTime < c.start - 0.3)) v.currentTime = c.start; });
@@ -210,69 +256,81 @@
     lines.forEach((l, i) => g.fillText(l, x, y + i * lh)); return lines.length;
   }
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 3);
-  const L = 60, Rx = SIZE[0] - 90; // keep clear of the Reels/TikTok buttons on the right
-
-  function drawIntro(g, opt, data, a, lt) {
-    const [Wd, Ht] = SIZE;
-    const gr = g.createLinearGradient(0, 0, 0, Ht); gr.addColorStop(0, 'rgba(29,23,18,.15)'); gr.addColorStop(.45, 'rgba(29,23,18,.55)'); gr.addColorStop(.75, 'rgba(29,23,18,.35)'); gr.addColorStop(1, 'rgba(29,23,18,.1)');
-    g.globalAlpha = a; g.fillStyle = gr; g.fillRect(0, 0, Wd, Ht);
-    g.fillStyle = '#f0dbd2'; g.font = '600 24px Inter, sans-serif'; g.fillText((opt.owner ? 'ARLY DIARIES · DAY ' : 'DAY ') + data.day, L, 520);
-    g.fillStyle = '#fffaf3'; g.font = '700 92px "Cormorant Garamond", serif'; wrap(g, data.area, L, 620, Rx - L, 92, 2);
-    if (opt.owner && data.title) { g.fillStyle = '#e8ddd0'; g.font = '500 32px Inter, sans-serif'; wrap(g, data.title, L, 760, Rx - L, 42, 2); }
-    g.fillStyle = '#5d7254'; g.fillRect(L, 830, 80 * ease(lt / 0.9), 5);
+  // ----- Look: centered itinerary text like Arly's Kyoto reel -----
+  const CX = 360, TW = 600, SANS = 'Inter, "Helvetica Neue", Arial, sans-serif';
+  function fit(g, text, style, max, min, width) { let z = max; for (; z > min; z -= 2) { g.font = `${style} ${z}px ${SANS}`; if (g.measureText(text).width <= width) break; } g.font = `${style} ${z}px ${SANS}`; return z; }
+  function shade(g, on) { if (on) { g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 14; g.shadowOffsetY = 1; } else { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; } }
+  function band(g, a, y0, y1, k) { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, `rgba(0,0,0,${(k || .3) * a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, y0, SIZE[0], y1 - y0); }
+  function igIcon(g, x, y, sz) {
+    const r = sz * 0.28, h = sz / 2; g.save(); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = Math.max(1.5, sz * 0.09);
+    g.beginPath(); g.moveTo(x - h + r, y - h); g.arcTo(x + h, y - h, x + h, y + h, r); g.arcTo(x + h, y + h, x - h, y + h, r); g.arcTo(x - h, y + h, x - h, y - h, r); g.arcTo(x - h, y - h, x + h, y - h, r); g.closePath(); g.stroke();
+    g.beginPath(); g.arc(x, y, sz * 0.22, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(x + sz * 0.27, y - sz * 0.27, sz * 0.055, 0, Math.PI * 2); g.fill(); g.restore();
   }
-  function drawStopLower(g, s, n, total, a, lt) {
-    const [Wd, Ht] = SIZE, y0 = 820 + (1 - ease(lt / 0.5)) * 20;
-    const gr = g.createLinearGradient(0, 640, 0, Ht); gr.addColorStop(0, 'rgba(29,23,18,0)'); gr.addColorStop(.45, 'rgba(29,23,18,.55)'); gr.addColorStop(1, 'rgba(29,23,18,.75)');
-    g.globalAlpha = a; g.fillStyle = gr; g.fillRect(0, 640, Wd, Ht - 640);
-    g.fillStyle = '#fffaf3'; g.beginPath(); g.arc(L + 22, y0, 22, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#2e251e'; g.font = '700 24px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(String(n), L + 22, y0 + 8); g.textAlign = 'left';
-    if (s.t) { g.fillStyle = '#f0dbd2'; g.font = '600 24px Inter, sans-serif'; g.fillText(s.t, L + 60, y0 + 8); }
-    g.fillStyle = '#fffaf3'; g.font = '700 58px "Cormorant Garamond", serif'; const k = wrap(g, s.n, L, y0 + 80, Rx - L, 60, 2);
-    if (s.j) { g.fillStyle = '#f0dbd2'; g.font = '500 30px "Noto Sans JP", sans-serif'; g.fillText(s.j, L, y0 + 80 + k * 60 + 2); }
-    for (let i = 0; i < total; i++) { g.fillStyle = i < n ? '#fffaf3' : 'rgba(255,250,243,.35)'; g.fillRect(L + i * 30, y0 - 56, 20, 4); }
+  function handleMark(g, opt) {
+    const who = opt.owner ? '@ARLYDIARIES' : (opt.name || ''); if (!who) return;
+    g.save(); shade(g, true); g.fillStyle = '#fff'; g.textAlign = 'right';
+    const ig = opt.owner || who.startsWith('@');
+    if (ig) igIcon(g, 651, 307, 32);
+    g.font = `700 15px ${SANS}`; g.fillText(opt.owner ? who : who.toUpperCase(), 670, ig ? 362 : 330);
+    if (opt.owner) { g.textAlign = 'center'; g.globalAlpha *= .9; g.font = `italic 300 19px ${SANS}`; g.fillText('Arly Diaries', CX, 1048); }
+    g.restore();
   }
-  function drawEnd(g, opt) {
-    const [Wd, Ht] = SIZE;
-    g.fillStyle = 'rgba(29,23,18,.72)'; g.fillRect(0, 0, Wd, Ht);
-    if (opt.owner) {
-      g.fillStyle = '#e8ddd0'; g.font = '500 30px Inter, sans-serif'; g.fillText(W(T.planned), L, 560);
-      g.fillStyle = '#fffaf3'; g.font = '700 96px "Cormorant Garamond", serif'; g.fillText('Arly Diaries', L, 660);
-      g.fillStyle = '#5d7254'; g.fillRect(L, 700, 120, 5);
-      g.fillStyle = '#f0dbd2'; g.font = '600 26px Inter, sans-serif'; g.fillText('Japan companion app · @arlydiaries', L, 760);
-      g.fillStyle = '#e8ddd0'; g.font = '400 24px Inter, sans-serif'; g.fillText('buckelewmedia.github.io/arly-diaries-app', L, 800);
-      return;
-    }
-    let y = 600;
-    if (opt.name) { g.fillStyle = '#fffaf3'; g.font = '700 84px "Cormorant Garamond", serif'; y += 84 * (wrap(g, opt.name, L, y, Rx - L, 86, 2) - 1); g.fillStyle = '#5d7254'; g.fillRect(L, y + 36, 100, 5); y += 110; }
-    if (opt.credit) { g.fillStyle = '#e8ddd0'; g.font = '500 26px Inter, sans-serif'; g.fillText(W(T.made) + ' Arly Diaries', L, y); g.font = '400 22px Inter, sans-serif'; g.fillText('buckelewmedia.github.io/arly-diaries-app', L, y + 36); }
+  function drawIntro(g, opt, a) {
+    g.save(); band(g, a, 360, 800, .2); g.globalAlpha = a; shade(g, true); g.fillStyle = '#fff'; g.textAlign = 'center';
+    fit(g, opt.l1, '800', 46, 24, TW); g.fillText(opt.l1, CX, 520);
+    fit(g, opt.l2, 'italic 300', 38, 20, TW); g.fillText(opt.l2, CX, 572);
+    fit(g, opt.big, '800', 124, 40, TW); g.fillText(opt.big, CX, 678);
+    g.restore();
+  }
+  function drawStop(g, st, a) {
+    g.save(); band(g, a, 560, 960, .18); g.globalAlpha = a; shade(g, true); g.fillStyle = '#fff'; g.textAlign = 'center';
+    if (st.time) { fit(g, st.time, 'italic 300', 24, 14, TW); g.fillText(st.time, CX, 733); }
+    let y = 795; const z = fit(g, st.name, '800', 54, 34, TW);
+    if (g.measureText(st.name).width > TW) { g.font = `800 38px ${SANS}`; const words = st.name.split(/\s+/), mid = Math.ceil(words.length / 2); g.fillText(words.slice(0, mid).join(' '), CX, y - 22); g.fillText(words.slice(mid).join(' '), CX, y + 20); y += 20; }
+    else g.fillText(st.name, CX, y);
+    if (st.tag) { fit(g, st.tag, '600', 21, 14, TW); g.fillText(st.tag, CX, y + 38 + Math.max(0, z - 54)); }
+    g.restore();
+  }
+  function drawRecap(g, opt, list, lt) {
+    g.save(); g.fillStyle = 'rgba(0,0,0,.58)'; g.fillRect(0, 0, SIZE[0], SIZE[1]); shade(g, true); g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.globalAlpha = ease(lt / 0.3);
+    fit(g, (W(T.dayWord) + ' ' + opt.day + ' · ' + opt.big).toUpperCase(), 'italic 300', 24, 14, TW); g.fillText((W(T.dayWord) + ' ' + opt.day + ' · ' + opt.big).toUpperCase(), CX, 330);
+    fit(g, W(T.recapT), '800', 50, 30, TW); g.fillText(W(T.recapT), CX, 392);
+    const rows = list.slice(0, 8), sp = Math.min(76, 520 / Math.max(1, rows.length));
+    rows.forEach((st, i) => {
+      g.globalAlpha = ease((lt - 0.25 - i * 0.12) / 0.3); const y = 470 + i * sp;
+      if (st.time) { fit(g, st.time, 'italic 300', 18, 12, TW); g.fillText(st.time, CX, y); }
+      fit(g, st.name, '700', 30, 18, TW); g.fillText(st.name, CX, y + 32);
+    });
+    g.restore();
+  }
+  function drawEnd(g, opt, lt) {
+    g.save(); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, SIZE[0], SIZE[1]); shade(g, true); g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.globalAlpha = ease(lt / 0.35);
+    fit(g, W(T.saveFor), 'italic 300', 30, 18, TW); g.fillText(W(T.saveFor), CX, 733);
+    fit(g, W(T.japanTrip), '800', 58, 30, TW); g.fillText(W(T.japanTrip), CX, 795);
+    g.globalAlpha = ease((lt - 0.6) / 0.4);
+    const who = opt.owner ? '@ARLYDIARIES' : (opt.name || '');
+    if (who) { const ig = opt.owner || who.startsWith('@'); if (ig) igIcon(g, CX, 880, 44); g.font = `700 18px ${SANS}`; g.fillText(opt.owner ? who : who.toUpperCase(), CX, ig ? 935 : 900); }
+    if (!opt.owner && opt.credit) { g.font = `italic 300 18px ${SANS}`; g.fillText(W(T.made) + ' Arly Diaries', CX, 985); }
+    g.restore();
   }
   function drawFrame(g, data, scenes, time, opt) {
     const [Wd, Ht] = SIZE, K = g.canvas.width / Wd; g.setTransform(K, 0, 0, K, 0, 0);
     let acc = 0, idx = 0; while (idx < scenes.length - 1 && time >= acc + scenes[idx].d) { acc += scenes[idx].d; idx++; }
     const sc = scenes[idx], lt = time - acc, p = lt / sc.d;
-    const fadeIn = idx === 0 ? 1 : ease(lt / 0.25), fadeOut = idx < scenes.length - 1 ? 1 - ease((lt - (sc.d - 0.25)) / 0.25) * 0.6 : 1;
-    g.save(); g.globalAlpha = 1; g.fillStyle = '#1d1712'; g.fillRect(0, 0, Wd, Ht);
-    if (sc.kind === 'media') {
-      const src = sc.it.type === 'vid' ? sc.video : sc.it.img;
-      g.globalAlpha = fadeIn * fadeOut;
-      if (src && (sc.it.type !== 'vid' || src.readyState >= 2)) cover(g, src, 0, 0, Wd, Ht, sc.it.type === 'vid' ? 1.0 : 1.04 + p * 0.08, sc.it.type === 'vid' ? 0 : (sc.pan || 0) * p * 36);
-      else if (sc.last) cover(g, sc.last, 0, 0, Wd, Ht, 1, 0);
-      g.globalAlpha = 1; g.textBaseline = 'alphabetic';
-      if (sc.n === 0) { const a = 1 - ease((lt - 2.2) / 0.5); if (a > 0) drawIntro(g, opt, data, a * ease(lt / 0.4 + 0.3), lt); }
-      else if (sc.stop) drawStopLower(g, sc.stop, sc.stopN, sc.stopTotal, ease(lt / 0.4) * (1 - ease((lt - (sc.d - 0.3)) / 0.3)), lt);
-    } else if (sc.kind === 'intro' || sc.kind === 'stop') {
-      if (hero) cover(g, hero, 0, 0, Wd, Ht, 1.06 + p * 0.08, (sc.pan || 0) * p * 40);
-      if (sc.kind === 'intro') drawIntro(g, opt, data, ease(lt / 0.5), lt);
-      else { g.fillStyle = 'rgba(29,23,18,.35)'; g.fillRect(0, 0, Wd, Ht); drawStopLower(g, sc.stop, sc.n, sc.total, ease(lt / 0.4), lt); }
-    } else {
-      if (sc.bg) cover(g, sc.bg, 0, 0, Wd, Ht, 1.08, 0);
-      g.globalAlpha = ease(lt / 0.4); drawEnd(g, opt);
-    }
-    // Tester's own name stays small in the corner for the whole reel
-    if (!opt.owner && opt.name && sc.kind !== 'end') {
-      g.globalAlpha = 0.9; g.font = '600 26px Inter, sans-serif'; g.fillStyle = 'rgba(0,0,0,.35)'; g.fillText(opt.name, L + 2, 122); g.fillStyle = '#fffaf3'; g.fillText(opt.name, L, 120);
-    }
+    g.save(); g.globalAlpha = 1; g.fillStyle = '#111'; g.fillRect(0, 0, Wd, Ht); g.textBaseline = 'alphabetic';
+    const bg = sc.kind === 'media' ? (sc.it.type === 'vid' ? sc.video : sc.it.img) : (sc.bg || hero);
+    if (bg && (!bg.tagName || bg.tagName !== 'VIDEO' || bg.readyState >= 2)) cover(g, bg, 0, 0, Wd, Ht, sc.kind === 'media' && sc.it.type === 'img' ? 1.03 + p * 0.06 : 1.0, sc.kind === 'media' && sc.it.type === 'img' ? (sc.pan || 0) * p * 24 : 0);
+    else if (sc.last) cover(g, sc.last, 0, 0, Wd, Ht, 1, 0);
+    if (sc.kind === 'media' || sc.kind === 'intro' || sc.kind === 'stop') {
+      const introEnd = sc.n === 0 || sc.kind === 'intro' ? Math.min(2.6, sc.d) : 0;
+      if (lt < introEnd) drawIntro(g, opt, Math.min(ease(lt / 0.3 + 0.4), 1 - ease((lt - (introEnd - 0.3)) / 0.3)));
+      else if (sc.stop) drawStop(g, sc.stop, sc.stopNew || introEnd ? ease((lt - introEnd) / 0.25) : 1);
+      handleMark(g, opt);
+    } else if (sc.kind === 'recap') { drawRecap(g, opt, sc.list, lt); if (opt.owner) { g.save(); shade(g, true); g.fillStyle = '#fff'; g.textAlign = 'center'; g.globalAlpha = .9; g.font = `italic 300 19px ${SANS}`; g.fillText('Arly Diaries', CX, 1048); g.restore(); } }
+    else drawEnd(g, opt, lt);
     g.restore();
   }
 
@@ -302,7 +360,10 @@
     const vids = items.filter(i => i.type === 'vid');
     if (!pickType(false) || !cv.captureStream) { msg.textContent = W(T.nosupport); return; }
     busy = true; $('reelMake').disabled = true; msg.textContent = W(T.making);
-    const opt = {owner: ownerView(), stops: !!($('reelStops') || {checked: true}).checked}; store.set('ad-reelStops', opt.stops);
+    const dd = dayData();
+    const opt = {owner: ownerView(), recap: !!($('reelRecap') || {checked: true}).checked, day: dd.day,
+      l1: String(($('reelL1') || {}).value || W(T.l1).replace('{n}', dd.day)).trim(), l2: String(($('reelL2') || {}).value || W(T.l2)).trim(), big: String(($('reelBig') || {}).value || dd.area).trim().toUpperCase()};
+    store.set('ad-reelRecap', opt.recap); saveStops();
     if (!opt.owner) { opt.name = String(($('reelName') || {}).value || '').trim().slice(0, 40); opt.credit = !!($('reelCredit') || {}).checked; store.set('ad-reelName', opt.name); store.set('ad-reelCredit', opt.credit); }
     const pv = $('reelPrev'); if (pv) pv.pause();
     let actx = null, dest = null; const pool = [];
@@ -319,23 +380,25 @@
       }
     }
     try {
-      try { await Promise.all(['700 72px "Cormorant Garamond"', '500 30px Inter', '500 36px "Noto Sans JP"'].map(f => document.fonts.load(f))); } catch (e) {}
+      try { await Promise.all(['800 50px Inter', 'italic 300 24px Inter', '700 30px Inter', '600 21px Inter'].map(f => document.fonts.load(f))); } catch (e) {}
       if (!hero) hero = await loadImg('hero-kyoto.jpg');
-      const data = dayData(), scenes = [];
+      const data = dayData(), scenes = [], onStops = stops.filter(x => x.on);
+      const lastImg = [...items].reverse().find(x => x.type === 'img'), bgEnd = lastImg ? lastImg.img : hero;
       if (items.length) {
-        let vi = 0, stopI = 0; const total = Math.min(data.stops.length, items.length - 1);
+        let vi = 0; const asg = assignStops();
         items.forEach((it, i) => {
-          const sc = {kind: 'media', it, n: i, d: it.type === 'vid' ? it.len : PHOTO_D, pan: i % 2 ? 1 : -1};
+          const sc = {kind: 'media', it, n: i, d: it.type === 'vid' ? it.len : PHOTO_D, pan: i % 2 ? 1 : -1, stop: asg[i]};
+          sc.stopNew = !!sc.stop && (i === 0 || asg[i - 1] !== sc.stop);
           if (it.type === 'vid') { sc.video = pool[vi]; sc.vi = vi++; }
-          if (opt.stops && i > 0 && stopI < total) { sc.stop = data.stops[stopI++]; sc.stopN = stopI; sc.stopTotal = total; }
           scenes.push(sc);
         });
-        scenes.forEach((s, i) => { if (s.kind === 'media' && s.it.type === 'vid' && i > 0) { const prev = scenes[i - 1]; s.last = prev.it.type === 'img' ? prev.it.img : null; } });
+        scenes.forEach((x, i) => { if (x.it.type === 'vid' && i > 0) { const prev = scenes[i - 1]; x.last = prev.it.type === 'img' ? prev.it.img : null; } });
       } else {
-        scenes.push({kind: 'intro', d: 2.6, pan: -1});
-        (opt.stops ? data.stops.slice(0, 7) : []).forEach((s, i, a) => scenes.push({kind: 'stop', d: 2.3, stop: s, n: i + 1, total: a.length, pan: i % 2 ? 1 : -1}));
+        scenes.push({kind: 'intro', n: 0, d: 2.6, bg: hero});
+        onStops.slice(0, 8).forEach(st => scenes.push({kind: 'stop', d: 2.4, stop: st, stopNew: true, bg: hero}));
       }
-      if (opt.owner || opt.name || opt.credit) { const lastImg = [...items].reverse().find(x => x.type === 'img'); scenes.push({kind: 'end', d: END_D, bg: lastImg ? lastImg.img : hero}); }
+      if (opt.recap && onStops.length) scenes.push({kind: 'recap', d: Math.max(3.5, Math.min(6.5, 2.6 + 0.45 * Math.min(8, onStops.length))), list: onStops, bg: bgEnd});
+      scenes.push({kind: 'end', d: 3.0, bg: bgEnd});
       const totalD = scenes.reduce((a, s) => a + s.d, 0);
       // Wake up every clip before recording (so starting a 4K clip mid-reel doesn't freeze it)
       for (let k = 0; k < pool.length; k++) {
@@ -409,11 +472,20 @@
       #reelItems .ri-x{top:3px;right:3px}#reelItems .ri-l{top:3px;left:3px;font-size:16px}
       #reelTrim{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:16px}
       #reelCanvas{width:100%;max-width:240px;display:block;margin:10px auto 0;border-radius:14px;background:#1d1712}
+      #reelItems .ri-s{position:absolute;right:3px;bottom:4px;font:700 11px Inter,sans-serif;color:#2e251e;background:#fffaf3;border-radius:8px;padding:1px 6px;font-style:normal}
+      .reel-h{margin:14px 0 4px;font-size:16px}
+      .reel-in{display:block;width:100%;min-height:42px;margin:6px 0 0;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:var(--card)}
+      #reelStops .rs-row{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
+      #reelStops .rs-row label{flex:1;display:flex;gap:8px;align-items:center;min-height:40px}
+      #reelStops small{color:var(--soft,#8a7b6e);font-weight:600;letter-spacing:.04em}
+      #reelStops .rs-e{min-height:34px;min-width:34px;padding:0}
+      #reelStops .rs-ed{padding:6px 0 10px}#reelStops .rs-ed label{display:block;font-size:13px;margin-top:6px}
+      #reelStops .rs-ed input{display:block;width:100%;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--card)}
       .reel-opt{display:block;margin-top:10px}.reel-opt input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:var(--card)}`;
     document.head.appendChild(s);
   }
   function open() {
-    if (sheet) return; items = []; sel = -1; lastBlob = null; styles();
+    if (sheet) return; items = []; sel = -1; lastBlob = null; editing = -1; styles(); loadFonts(); loadStops();
     const owner = ownerView();
     sheet = document.createElement('div'); sheet.id = 'reelSheet'; sheet.className = 'aa-like';
     sheet.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:400;background:var(--card);border-radius:24px 24px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.25);max-height:88vh;overflow:auto;padding:12px 18px calc(18px + env(safe-area-inset-bottom))';
@@ -423,13 +495,31 @@
       <p class="muted" id="reelCount" style="margin:8px 0 0;font-size:14px"></p>
       <div id="reelItems"></div><div id="reelTrim" hidden></div>
       <div class="row" id="reelSkip" style="gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap"></div>
-      <label class="reel-opt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="reelStops" ${store.get('ad-reelStops', true) ? 'checked' : ''}> ${W(T.stops)}</label>
+      <h4 class="reel-h">${W(T.stopsH)}</h4><p class="muted" style="margin:0 0 4px;font-size:13px">${W(T.stopsHint)}</p><div id="reelStops"></div>
+      <h4 class="reel-h">${W(T.titleH)}</h4>
+      <input type="text" class="reel-in" id="reelL1" maxlength="40" value="${esc(store.get('ad-reelL1', '') || W(T.l1).replace('{n}', dayData().day))}">
+      <input type="text" class="reel-in" id="reelL2" maxlength="40" value="${esc(store.get('ad-reelL2', '') || W(T.l2))}">
+      <input type="text" class="reel-in" id="reelBig" maxlength="24" value="${esc(dayData().area.toUpperCase())}">
+      <label class="reel-opt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="reelRecap" ${store.get('ad-reelRecap', true) ? 'checked' : ''}> ${W(T.recapOpt)}</label>
       ${owner ? `<p class="muted" style="margin:10px 0 0;font-size:14px">✨ ${W(T.owner)}</p>`
         : `<label class="reel-opt">${W(T.name)}<input type="text" id="reelName" maxlength="40" placeholder="@yourname" value="${esc(store.get('ad-reelName', ''))}"></label>
            <label class="reel-opt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="reelCredit" ${store.get('ad-reelCredit', false) ? 'checked' : ''}> ${W(T.credit)}</label>`}
       <p class="muted" id="reelMsg" role="status" style="margin:8px 0 0"></p><canvas id="reelCanvas" width="720" height="1280"></canvas><div id="reelOut"></div>`;
-    document.body.appendChild(sheet); renderSkip();
-    loadImg('hero-kyoto.jpg').then(i => { hero = i; const cv = $('reelCanvas'); if (cv && !busy) { const d = dayData(); drawFrame(cv.getContext('2d'), d, [{kind: 'intro', d: 3}], 2, {owner}); } });
+    document.body.appendChild(sheet); renderSkip(); renderStops();
+    loadImg('hero-kyoto.jpg').then(i => { hero = i; preview(); });
+  }
+  function previewOpt() { const d = dayData(); return {owner: ownerView(), day: d.day, name: String(($('reelName') || {}).value || '').trim(), l1: ($('reelL1') || {}).value || '', l2: ($('reelL2') || {}).value || '', big: String(($('reelBig') || {}).value || d.area).toUpperCase()}; }
+  function preview() {
+    const cv = $('reelCanvas'); if (!cv || busy) return;
+    const first = items[0], bg = first && first.type === 'img' ? first.img : hero;
+    cv.width = SIZE[0]; cv.height = SIZE[1];
+    document.fonts.ready.then(() => { if (!busy && $('reelCanvas')) drawFrame(cv.getContext('2d'), dayData(), [{kind: 'intro', n: 0, d: 3, bg}], 1.2, previewOpt()); });
+  }
+  function loadFonts() {
+    if ($('reelFont')) return;
+    const l = document.createElement('link'); l.id = 'reelFont'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,600;0,700;0,800;1,300&display=swap';
+    l.onload = () => preview(); document.head.appendChild(l);
   }
   function close() {
     if (!sheet || busy) return;
@@ -447,13 +537,23 @@
       if (busy) return;
       if (b.dataset.rx != null) { const i = +b.dataset.rx; const [it] = items.splice(i, 1); try { URL.revokeObjectURL(it.url); } catch (x) {} if (sel === i) sel = -1; else if (sel > i) sel--; lastBlob = null; $('reelOut').innerHTML = ''; return renderItems(); }
       if (b.dataset.rl != null) { const i = +b.dataset.rl; [items[i - 1], items[i]] = [items[i], items[i - 1]]; if (sel === i) sel--; else if (sel === i - 1) sel++; lastBlob = null; $('reelOut').innerHTML = ''; return renderItems(); }
+      if (b.dataset.sedit != null) { const id = +b.dataset.sedit; editing = editing === id ? -1 : id; renderStops(); if (!$('reelItems').children.length) return; return renderItems(); }
       if (b.dataset.skip != null) { store.set('ad-reelSkipMode', b.dataset.skip === 'auto' ? 'auto' : +b.dataset.skip); reapplySkip(); lastBlob = null; $('reelOut').innerHTML = ''; renderSkip(); return renderItems(); }
       if (b.dataset.len != null) { const it = items[sel]; if (it) { it.len = Math.min(+b.dataset.len, it.dur); if (it.auto !== 'manual') { it.start = bestStart(it.samples || [], it.dur, it.len, skipFor(it.dur)); it.auto = it.start > 0; } it.start = Math.min(it.start, Math.max(0, it.dur - it.len)); lastBlob = null; $('reelOut').innerHTML = ''; renderItems(); } return; }
     }
     const tile = e.target.closest('[data-ri]');
-    if (tile && !busy) { const i = +tile.dataset.ri; sel = sel === i || items[i].type !== 'vid' ? -1 : i; renderItems(); }
+    if (tile && !busy) { const i = +tile.dataset.ri; sel = sel === i ? -1 : i; renderItems(); }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset && t.dataset.son != null) { const st = stops.find(x => x.id === +t.dataset.son); if (st) { st.on = t.checked; saveStops(); lastBlob = null; if ($('reelOut')) $('reelOut').innerHTML = ''; renderItems(); } }
+    if (t.id === 'reelStopSel') { const it = items[sel]; if (it) { it.stopId = t.value === 'auto' || t.value === 'none' ? t.value : +t.value; lastBlob = null; $('reelOut').innerHTML = ''; renderItems(); } }
   });
   document.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset && t.dataset.sf) { const st = stops.find(x => x.id === +t.dataset.sid); if (st) { st[t.dataset.sf] = t.value; saveStops(); lastBlob = null; } return; }
+    if (t.id === 'reelL1' || t.id === 'reelL2') { store.set(t.id === 'reelL1' ? 'ad-reelL1' : 'ad-reelL2', t.value); lastBlob = null; preview(); return; }
+    if (t.id === 'reelBig' || t.id === 'reelName') { lastBlob = null; preview(); return; }
     if (e.target.id === 'reelStart') { const it = items[sel]; if (!it) return; it.start = +e.target.value; it.auto = 'manual'; $('reelStartV').textContent = fmt(it.start); const v = $('reelPrev'); if (v) v.currentTime = it.start; lastBlob = null; $('reelOut').innerHTML = ''; }
   });
   document.addEventListener('change', e => { if (e.target.id === 'reelFiles') { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); } });
