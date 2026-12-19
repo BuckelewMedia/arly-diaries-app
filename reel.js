@@ -1,5 +1,7 @@
-// One-tap trip recap reel: a 9:16 video of the day in Arly Diaries style, made on the phone.
-// Uses the day's stops and (optionally) the traveler's own photos; ends with "Planned with Arly Diaries".
+// One-tap trip recap reel: a 9:16 video of the day, made on the phone.
+// Mix up to 10 of the traveler's own photos and video clips. Clips keep their natural sound
+// (trains, shop chimes, the street). Arly's own view carries the Arly Diaries title and ending;
+// everyone else can put their own name on it instead, and may choose to credit Arly Diaries.
 (() => {
   const X = () => window.__trip;
   const $ = id => document.getElementById(id);
@@ -7,19 +9,40 @@
   const T = {
     btn: {en: '🎬 Make my day’s reel', es: '🎬 Crear el reel de mi día', it: '🎬 Crea il reel della giornata', pt: '🎬 Criar o reel do meu dia', fr: '🎬 Créer le reel de ma journée', de: '🎬 Reel meines Tages erstellen'},
     h: {en: 'Your day as a reel', es: 'Tu día en un reel', it: 'La tua giornata in un reel', pt: 'Seu dia em um reel', fr: 'Votre journée en reel', de: 'Dein Tag als Reel'},
-    p: {en: 'Add a few photos from today (optional). The app makes a vertical video you can post to Instagram, then add music there.', es: 'Agrega algunas fotos de hoy (opcional). La app crea un video vertical para Instagram; luego agrega música allí.', it: 'Aggiungi qualche foto di oggi (facoltativo). L’app crea un video verticale per Instagram; poi aggiungi la musica lì.', pt: 'Adicione algumas fotos de hoje (opcional). O app cria um vídeo vertical para o Instagram; depois adicione música lá.', fr: 'Ajoutez quelques photos du jour (facultatif). L’app crée une vidéo verticale pour Instagram ; ajoutez la musique là-bas.', de: 'Füge ein paar Fotos von heute hinzu (optional). Die App macht ein Hochkant-Video für Instagram; Musik fügst du dort hinzu.'},
-    photos: {en: '📷 Add my photos', es: '📷 Agregar mis fotos', it: '📷 Aggiungi le mie foto', pt: '📷 Adicionar minhas fotos', fr: '📷 Ajouter mes photos', de: '📷 Meine Fotos hinzufügen'},
+    p: {en: 'Add up to 10 photos and clips from today. Clips keep their natural sound: trains, shop chimes, the street. You get a vertical video ready for Reels and TikTok.', es: 'Agrega hasta 10 fotos y clips de hoy. Los clips conservan su sonido natural: trenes, campanitas de tiendas, la calle. Obtienes un video vertical listo para Reels y TikTok.', it: 'Aggiungi fino a 10 foto e clip di oggi. Le clip mantengono il suono naturale: treni, campanelli dei negozi, la strada. Ottieni un video verticale pronto per Reels e TikTok.', pt: 'Adicione até 10 fotos e clipes de hoje. Os clipes mantêm o som natural: trens, sininhos das lojas, a rua. Você recebe um vídeo vertical pronto para Reels e TikTok.', fr: 'Ajoutez jusqu’à 10 photos et clips d’aujourd’hui. Les clips gardent leur son naturel : trains, carillons des boutiques, la rue. Vous obtenez une vidéo verticale prête pour Reels et TikTok.', de: 'Füge bis zu 10 Fotos und Clips von heute hinzu. Clips behalten ihren echten Ton: Züge, Ladenglocken, die Straße. Du bekommst ein Hochformat-Video für Reels und TikTok.'},
+    add: {en: '📷 Add photos & clips', es: '📷 Agregar fotos y clips', it: '📷 Aggiungi foto e clip', pt: '📷 Adicionar fotos e clipes', fr: '📷 Ajouter photos et clips', de: '📷 Fotos & Clips hinzufügen'},
     make: {en: '🎬 Make my reel', es: '🎬 Crear mi reel', it: '🎬 Crea il mio reel', pt: '🎬 Criar meu reel', fr: '🎬 Créer mon reel', de: '🎬 Reel erstellen'},
     making: {en: 'Making your reel… keep this screen open', es: 'Creando tu reel… deja esta pantalla abierta', it: 'Creo il reel… tieni aperta la schermata', pt: 'Criando seu reel… deixe esta tela aberta', fr: 'Création du reel… gardez l’écran ouvert', de: 'Reel wird erstellt… Bildschirm offen lassen'},
-    share: {en: '📤 Share to Instagram', es: '📤 Compartir en Instagram', it: '📤 Condividi su Instagram', pt: '📤 Compartilhar no Instagram', fr: '📤 Partager sur Instagram', de: '📤 Auf Instagram teilen'},
+    opening: {en: 'Opening your photos and clips…', es: 'Abriendo tus fotos y clips…', it: 'Apro foto e clip…', pt: 'Abrindo suas fotos e clipes…', fr: 'Ouverture de vos photos et clips…', de: 'Fotos und Clips werden geöffnet…'},
+    share: {en: '📤 Share', es: '📤 Compartir', it: '📤 Condividi', pt: '📤 Compartilhar', fr: '📤 Partager', de: '📤 Teilen'},
     save: {en: '⬇️ Save video', es: '⬇️ Guardar video', it: '⬇️ Salva video', pt: '⬇️ Salvar vídeo', fr: '⬇️ Enregistrer la vidéo', de: '⬇️ Video speichern'},
-    nosupport: {en: 'This browser can’t record video. Try Safari on iPhone or Chrome.', es: 'Este navegador no puede grabar video. Prueba Safari en iPhone o Chrome.', it: 'Questo browser non registra video. Prova Safari su iPhone o Chrome.', pt: 'Este navegador não grava vídeo. Tente Safari no iPhone ou Chrome.', fr: 'Ce navigateur ne peut pas enregistrer de vidéo. Essayez Safari ou Chrome.', de: 'Dieser Browser kann kein Video aufnehmen. Versuch Safari oder Chrome.'},
-    nphotos: {en: '{n} photos added', es: '{n} fotos agregadas', it: '{n} foto aggiunte', pt: '{n} fotos adicionadas', fr: '{n} photos ajoutées', de: '{n} Fotos hinzugefügt'},
+    nosupport: {en: 'This browser can’t record video. Try Safari on iPhone or Chrome.', es: 'Este navegador no puede grabar video. Prueba Safari en iPhone o Chrome.', it: 'Questo browser non registra video. Prova Safari su iPhone o Chrome.', pt: 'Este navegador não grava vídeo. Tente o Safari no iPhone ou o Chrome.', fr: 'Ce navigateur ne peut pas enregistrer de vidéo. Essayez Safari sur iPhone ou Chrome.', de: 'Dieser Browser kann kein Video aufnehmen. Versuch Safari auf dem iPhone oder Chrome.'},
+    count: {en: '{p} photos · {v} clips · up to 10', es: '{p} fotos · {v} clips · hasta 10', it: '{p} foto · {v} clip · fino a 10', pt: '{p} fotos · {v} clipes · até 10', fr: '{p} photos · {v} clips · jusqu’à 10', de: '{p} Fotos · {v} Clips · bis zu 10'},
+    over: {en: 'Only the first 10 were added.', es: 'Solo se agregaron los primeros 10.', it: 'Sono stati aggiunti solo i primi 10.', pt: 'Só os 10 primeiros foram adicionados.', fr: 'Seuls les 10 premiers ont été ajoutés.', de: 'Nur die ersten 10 wurden hinzugefügt.'},
+    hint: {en: 'Tap a clip to pick which seconds to use.', es: 'Toca un clip para elegir qué segundos usar.', it: 'Tocca una clip per scegliere quali secondi usare.', pt: 'Toque em um clipe para escolher quais segundos usar.', fr: 'Touchez un clip pour choisir les secondes à garder.', de: 'Tippe auf einen Clip, um die Sekunden auszuwählen.'},
+    start: {en: 'Start at', es: 'Empieza en', it: 'Inizia a', pt: 'Começa em', fr: 'Début à', de: 'Start bei'},
+    len: {en: 'Length', es: 'Duración', it: 'Durata', pt: 'Duração', fr: 'Durée', de: 'Länge'},
+    remove: {en: 'Remove', es: 'Quitar', it: 'Rimuovi', pt: 'Remover', fr: 'Retirer', de: 'Entfernen'},
+    earlier: {en: 'Move earlier', es: 'Mover antes', it: 'Sposta prima', pt: 'Mover para antes', fr: 'Placer avant', de: 'Nach vorne'},
+    name: {en: 'Your name or @handle on the reel (optional)', es: 'Tu nombre o @usuario en el reel (opcional)', it: 'Il tuo nome o @handle sul reel (facoltativo)', pt: 'Seu nome ou @perfil no reel (opcional)', fr: 'Votre nom ou @pseudo sur le reel (facultatif)', de: 'Dein Name oder @Handle im Reel (optional)'},
+    credit: {en: 'Add “Made with Arly Diaries” at the end', es: 'Agregar “Hecho con Arly Diaries” al final', it: 'Aggiungi “Fatto con Arly Diaries” alla fine', pt: 'Adicionar “Feito com Arly Diaries” no final', fr: 'Ajouter « Fait avec Arly Diaries » à la fin', de: '„Gemacht mit Arly Diaries“ am Ende einfügen'},
+    owner: {en: 'Your Arly Diaries title and ending are on.', es: 'Tu título y cierre de Arly Diaries están activados.', it: 'Titolo e finale di Arly Diaries attivi.', pt: 'Seu título e encerramento Arly Diaries estão ativos.', fr: 'Votre titre et fin Arly Diaries sont activés.', de: 'Dein Arly-Diaries-Titel und Abspann sind an.'},
+    stops: {en: 'Show today’s stop names on the reel', es: 'Mostrar las paradas de hoy en el reel', it: 'Mostra le tappe di oggi sul reel', pt: 'Mostrar as paradas de hoje no reel', fr: 'Afficher les étapes du jour sur le reel', de: 'Heutige Stopps im Reel zeigen'},
+    made: {en: 'Made with', es: 'Hecho con', it: 'Fatto con', pt: 'Feito com', fr: 'Fait avec', de: 'Gemacht mit'},
     planned: {en: 'Planned with', es: 'Planeado con', it: 'Pianificato con', pt: 'Planejado com', fr: 'Planifié avec', de: 'Geplant mit'},
+    nosound: {en: 'Saved without clip sound: this browser can’t record it.', es: 'Guardado sin el sonido de los clips: este navegador no puede grabarlo.', it: 'Salvato senza audio delle clip: questo browser non può registrarlo.', pt: 'Salvo sem o som dos clipes: este navegador não consegue gravá-lo.', fr: 'Enregistré sans le son des clips : ce navigateur ne peut pas l’enregistrer.', de: 'Ohne Clip-Ton gespeichert: Dieser Browser kann ihn nicht aufnehmen.'},
+    badclip: {en: 'One clip couldn’t be opened and was skipped.', es: 'Un clip no se pudo abrir y se omitió.', it: 'Una clip non si è aperta ed è stata saltata.', pt: 'Um clipe não abriu e foi pulado.', fr: 'Un clip n’a pas pu s’ouvrir et a été ignoré.', de: 'Ein Clip ließ sich nicht öffnen und wurde übersprungen.'},
     close: {en: 'Close', es: 'Cerrar', it: 'Chiudi', pt: 'Fechar', fr: 'Fermer', de: 'Schließen'}
   };
-  const SIZE = [720, 1280], FPS = 30;
-  let photos = [], hero = null, lastBlob = null, sheet = null;
+  const SIZE = [720, 1280], FPS = 30, MAX = 10, PHOTO_D = 2.6, END_D = 2.6, LENS = [2, 3, 5];
+  let items = [], hero = null, lastBlob = null, sheet = null, sel = -1, busy = false;
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  // Arly's own view: only she sees the My view / Tester view switch, and Tester view shows the preview bar.
+  const ownerView = () => { const vs = $('viewSwitch'), pb = $('previewBar'); return !!(vs && !vs.hidden && (!pb || pb.hidden)); };
 
   window.reelAfterRender = function () {
     const tools = $('tripTools'); if (!tools || $('reelBtn') || !window.getTrip) return;
@@ -29,17 +52,82 @@
   function dayData() {
     const t = window.getTrip(), d = t.days[window.S.day] || {};
     return {
-      kicker: ('Day ' + (window.S.day + 1)).toUpperCase(),
+      day: window.S.day + 1,
       area: ($('tripArea') && $('tripArea').textContent.trim()) || d.a || 'Japan',
       title: ($('tripName') && $('tripName').textContent.trim()) || t.name || '',
-      stops: (d.i || []).filter(s => s && s[1]).slice(0, 7).map(s => ({t: s[0] || '', n: String(s[1]).replace(/^Coffee:\s*/, ''), j: s[2] || '', note: String(s[4] || '').split(/[.·]/)[0].slice(0, 80)}))
+      stops: (d.i || []).filter(s => s && s[1]).slice(0, 9).map(s => ({t: s[0] || '', n: String(s[1]).replace(/^Coffee:\s*/, ''), j: s[2] || '', note: String(s[4] || '').split(/[.·]/)[0].slice(0, 80)}))
     };
   }
   const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
-  function cover(g, img, x, y, w, h, zoom, panX) {
-    const s = Math.max(w / img.width, h / img.height) * zoom;
-    const iw = img.width * s, ih = img.height * s;
-    g.drawImage(img, x + (w - iw) / 2 + panX, y + (h - ih) / 2, iw, ih);
+  const once = (el, ev, ms) => new Promise(r => { let t = null; const f = () => { clearTimeout(t); el.removeEventListener(ev, f); r(true); }; el.addEventListener(ev, f); t = setTimeout(() => { el.removeEventListener(ev, f); r(false); }, ms || 6000); });
+  function mkVideo() {
+    const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto';
+    v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    return v;
+  }
+  // Reads a clip's length and a small thumbnail, then lets the phone free it again.
+  async function probeVideo(url) {
+    const v = mkVideo(); v.muted = true; v.preload = 'metadata'; document.body.appendChild(v); v.src = url;
+    try {
+      if (!(await once(v, 'loadedmetadata', 8000)) || !isFinite(v.duration) || v.duration <= 0) return null;
+      const dur = v.duration; let thumb = '';
+      v.currentTime = Math.min(0.5, dur / 2);
+      if (await once(v, 'seeked', 4000)) {
+        try { const c = document.createElement('canvas'), k = 120 / Math.max(v.videoWidth, v.videoHeight || 1); c.width = Math.max(1, Math.round(v.videoWidth * k)); c.height = Math.max(1, Math.round(v.videoHeight * k)); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); thumb = c.toDataURL('image/jpeg', 0.7); } catch (e) {}
+      }
+      return {dur, thumb};
+    } finally { v.removeAttribute('src'); try { v.load(); } catch (e) {} v.remove(); }
+  }
+  async function addFiles(files) {
+    const msg = $('reelMsg'); let over = false, bad = false;
+    msg.textContent = W(T.opening);
+    for (const f of files) {
+      if (items.length >= MAX) { over = true; break; }
+      const isVid = /^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name || '');
+      const url = URL.createObjectURL(f);
+      if (isVid) {
+        const m = await probeVideo(url);
+        if (!m) { bad = true; URL.revokeObjectURL(url); continue; }
+        const len = Math.min(3, m.dur);
+        items.push({type: 'vid', url, dur: m.dur, len, start: 0, thumb: m.thumb});
+      } else {
+        const img = await loadImg(url);
+        if (img) items.push({type: 'img', url, img, thumb: url}); else bad = true;
+      }
+    }
+    lastBlob = null; if ($('reelOut')) $('reelOut').innerHTML = '';
+    renderItems();
+    msg.textContent = [over ? W(T.over) : '', bad ? W(T.badclip) : ''].filter(Boolean).join(' ');
+  }
+  const fmt = s => (Math.round(s * 10) / 10).toString().replace(/\.0$/, '') + 's';
+  function renderItems() {
+    const L = $('reelItems'); if (!L) return;
+    L.innerHTML = items.map((it, i) => `<div class="ri${i === sel ? ' on' : ''}" data-ri="${i}">${it.thumb ? `<img src="${esc(it.thumb)}" alt="">` : '<span class="ri-v">🎬</span>'}${it.type === 'vid' ? `<em>▶ ${fmt(it.len)}</em>` : ''}<button class="ri-x" data-rx="${i}" aria-label="${esc(W(T.remove))}">✕</button>${i > 0 ? `<button class="ri-l" data-rl="${i}" aria-label="${esc(W(T.earlier))}">‹</button>` : ''}</div>`).join('');
+    const p = items.filter(x => x.type === 'img').length, v = items.length - p;
+    $('reelCount').textContent = items.length ? W(T.count).replace('{p}', p).replace('{v}', v) + (v ? ' · ' + W(T.hint) : '') : '';
+    $('reelAddLbl').style.display = items.length >= MAX ? 'none' : '';
+    renderTrim();
+  }
+  function renderTrim() {
+    const box = $('reelTrim'), it = items[sel], pv = $('reelPrev');
+    if (!box) return;
+    if (!it || it.type !== 'vid') { box.hidden = true; if (pv) { pv.pause(); pv.removeAttribute('src'); try { pv.load(); } catch (e) {} } return; }
+    box.hidden = false;
+    const maxStart = Math.max(0, it.dur - it.len);
+    box.innerHTML = `<video id="reelPrev" muted playsinline webkit-playsinline loop style="width:100%;max-height:260px;border-radius:14px;background:#000;object-fit:contain"></video>
+      <label style="display:block;margin:8px 0 2px;font-weight:600">${esc(W(T.start))}: <span id="reelStartV">${fmt(it.start)}</span></label>
+      <input type="range" id="reelStart" min="0" max="${maxStart.toFixed(2)}" step="0.1" value="${it.start.toFixed(2)}" style="width:100%" ${maxStart <= 0 ? 'disabled' : ''}>
+      <div class="row" style="gap:6px;align-items:center;margin-top:6px"><b>${esc(W(T.len))}</b>${LENS.filter(n => n <= Math.max(2, it.dur + 0.05)).map(n => `<button class="${Math.abs(it.len - Math.min(n, it.dur)) < 0.05 ? '' : 'ghost'}" data-len="${n}" style="min-height:36px;padding:0 14px">${n}s</button>`).join('')}</div>`;
+    const v = $('reelPrev'); v.src = it.url;
+    v.addEventListener('loadedmetadata', () => { v.currentTime = it.start; v.play().catch(() => {}); }, {once: true});
+    v.addEventListener('timeupdate', () => { const c = items[sel]; if (c && (v.currentTime > c.start + c.len || v.currentTime < c.start - 0.3)) v.currentTime = c.start; });
+  }
+
+  function cover(g, src, x, y, w, h, zoom, panX) {
+    const sw = src.videoWidth || src.naturalWidth || src.width, sh = src.videoHeight || src.naturalHeight || src.height;
+    if (!sw || !sh) return;
+    const s = Math.max(w / sw, h / sh) * zoom, iw = sw * s, ih = sh * s;
+    g.drawImage(src, x + (w - iw) / 2 + panX, y + (h - ih) / 2, iw, ih);
   }
   function wrap(g, text, x, y, maxW, lh, maxLines) {
     const words = String(text).split(/\s+/); let line = '', lines = [];
@@ -48,95 +136,236 @@
     lines.forEach((l, i) => g.fillText(l, x, y + i * lh)); return lines.length;
   }
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 3);
+  const L = 60, Rx = SIZE[0] - 90; // keep clear of the Reels/TikTok buttons on the right
 
-  function drawFrame(g, data, scenes, time) {
+  function drawIntro(g, opt, data, a, lt) {
     const [Wd, Ht] = SIZE;
-    let acc = 0, idx = 0; while (idx < scenes.length - 1 && time >= acc + scenes[idx].d) { acc += scenes[idx].d; idx++; }
-    const sc = scenes[idx], lt = time - acc, p = lt / sc.d, inA = ease(lt / 0.5), outA = idx < scenes.length - 1 ? 1 - ease((lt - (sc.d - 0.35)) / 0.35) : 1;
-    g.save(); g.fillStyle = '#1d1712'; g.fillRect(0, 0, Wd, Ht);
-    const bg = sc.img || hero;
-    if (bg) { cover(g, bg, 0, 0, Wd, Ht, 1.06 + p * 0.08, (sc.pan || 0) * p * 40); }
-    const gr = g.createLinearGradient(0, 0, 0, Ht); gr.addColorStop(0, 'rgba(29,23,18,.25)'); gr.addColorStop(.55, 'rgba(29,23,18,.45)'); gr.addColorStop(1, 'rgba(29,23,18,.9)');
-    g.fillStyle = gr; g.fillRect(0, 0, Wd, Ht);
-    g.globalAlpha = inA * outA; g.textBaseline = 'alphabetic';
-    const L = 60, R = Wd - 90; // keep clear of Instagram buttons on the right
-    if (sc.kind === 'intro') {
-      g.fillStyle = '#f0dbd2'; g.font = '600 24px Inter, sans-serif'; g.fillText('ARLY DIARIES · ' + data.kicker, L, 520);
-      g.fillStyle = '#fffaf3'; g.font = '700 92px "Cormorant Garamond", serif'; wrap(g, data.area, L, 620, R - L, 92, 2);
-      g.fillStyle = '#e8ddd0'; g.font = '500 32px Inter, sans-serif'; wrap(g, data.title, L, 760, R - L, 42, 2);
-      g.fillStyle = '#5d7254'; g.fillRect(L, 830, 80 * ease(lt / 0.9), 5);
-    } else if (sc.kind === 'stop') {
-      const s = sc.stop, y0 = 470 + (1 - inA) * 24;
-      g.fillStyle = '#fffaf3'; g.beginPath(); g.arc(L + 30, y0, 30, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#2e251e'; g.font = '700 30px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(String(sc.n), L + 30, y0 + 11); g.textAlign = 'left';
-      if (s.t) { g.fillStyle = '#f0dbd2'; g.font = '600 28px Inter, sans-serif'; g.fillText(s.t, L + 80, y0 + 10); }
-      g.fillStyle = '#fffaf3'; g.font = '700 72px "Cormorant Garamond", serif'; const n = wrap(g, s.n, L, y0 + 110, R - L, 74, 3);
-      let y = y0 + 110 + n * 74;
-      if (s.j) { g.fillStyle = '#f0dbd2'; g.font = '500 36px "Noto Sans JP", sans-serif'; g.fillText(s.j, L, y + 6); y += 56; }
-      if (s.note) { g.fillStyle = '#e8ddd0'; g.font = '400 28px Inter, sans-serif'; wrap(g, s.note, L, y + 14, R - L, 38, 2); }
-      // progress dots
-      const total = scenes.filter(x => x.kind === 'stop').length;
-      for (let i = 0; i < total; i++) { g.fillStyle = i < sc.n ? '#fffaf3' : 'rgba(255,250,243,.35)'; g.fillRect(L + i * 34, 300, 24, 5); }
-    } else {
+    const gr = g.createLinearGradient(0, 0, 0, Ht); gr.addColorStop(0, 'rgba(29,23,18,.15)'); gr.addColorStop(.45, 'rgba(29,23,18,.55)'); gr.addColorStop(.75, 'rgba(29,23,18,.35)'); gr.addColorStop(1, 'rgba(29,23,18,.1)');
+    g.globalAlpha = a; g.fillStyle = gr; g.fillRect(0, 0, Wd, Ht);
+    g.fillStyle = '#f0dbd2'; g.font = '600 24px Inter, sans-serif'; g.fillText((opt.owner ? 'ARLY DIARIES · DAY ' : 'DAY ') + data.day, L, 520);
+    g.fillStyle = '#fffaf3'; g.font = '700 92px "Cormorant Garamond", serif'; wrap(g, data.area, L, 620, Rx - L, 92, 2);
+    if (opt.owner && data.title) { g.fillStyle = '#e8ddd0'; g.font = '500 32px Inter, sans-serif'; wrap(g, data.title, L, 760, Rx - L, 42, 2); }
+    g.fillStyle = '#5d7254'; g.fillRect(L, 830, 80 * ease(lt / 0.9), 5);
+  }
+  function drawStopLower(g, s, n, total, a, lt) {
+    const [Wd, Ht] = SIZE, y0 = 820 + (1 - ease(lt / 0.5)) * 20;
+    const gr = g.createLinearGradient(0, 640, 0, Ht); gr.addColorStop(0, 'rgba(29,23,18,0)'); gr.addColorStop(.45, 'rgba(29,23,18,.55)'); gr.addColorStop(1, 'rgba(29,23,18,.75)');
+    g.globalAlpha = a; g.fillStyle = gr; g.fillRect(0, 640, Wd, Ht - 640);
+    g.fillStyle = '#fffaf3'; g.beginPath(); g.arc(L + 22, y0, 22, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2e251e'; g.font = '700 24px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(String(n), L + 22, y0 + 8); g.textAlign = 'left';
+    if (s.t) { g.fillStyle = '#f0dbd2'; g.font = '600 24px Inter, sans-serif'; g.fillText(s.t, L + 60, y0 + 8); }
+    g.fillStyle = '#fffaf3'; g.font = '700 58px "Cormorant Garamond", serif'; const k = wrap(g, s.n, L, y0 + 80, Rx - L, 60, 2);
+    if (s.j) { g.fillStyle = '#f0dbd2'; g.font = '500 30px "Noto Sans JP", sans-serif'; g.fillText(s.j, L, y0 + 80 + k * 60 + 2); }
+    for (let i = 0; i < total; i++) { g.fillStyle = i < n ? '#fffaf3' : 'rgba(255,250,243,.35)'; g.fillRect(L + i * 30, y0 - 56, 20, 4); }
+  }
+  function drawEnd(g, opt) {
+    const [Wd, Ht] = SIZE;
+    g.fillStyle = 'rgba(29,23,18,.72)'; g.fillRect(0, 0, Wd, Ht);
+    if (opt.owner) {
       g.fillStyle = '#e8ddd0'; g.font = '500 30px Inter, sans-serif'; g.fillText(W(T.planned), L, 560);
       g.fillStyle = '#fffaf3'; g.font = '700 96px "Cormorant Garamond", serif'; g.fillText('Arly Diaries', L, 660);
       g.fillStyle = '#5d7254'; g.fillRect(L, 700, 120, 5);
       g.fillStyle = '#f0dbd2'; g.font = '600 26px Inter, sans-serif'; g.fillText('Japan companion app · @arlydiaries', L, 760);
       g.fillStyle = '#e8ddd0'; g.font = '400 24px Inter, sans-serif'; g.fillText('buckelewmedia.github.io/arly-diaries-app', L, 800);
+      return;
+    }
+    let y = 600;
+    if (opt.name) { g.fillStyle = '#fffaf3'; g.font = '700 84px "Cormorant Garamond", serif'; y += 84 * (wrap(g, opt.name, L, y, Rx - L, 86, 2) - 1); g.fillStyle = '#5d7254'; g.fillRect(L, y + 36, 100, 5); y += 110; }
+    if (opt.credit) { g.fillStyle = '#e8ddd0'; g.font = '500 26px Inter, sans-serif'; g.fillText(W(T.made) + ' Arly Diaries', L, y); g.font = '400 22px Inter, sans-serif'; g.fillText('buckelewmedia.github.io/arly-diaries-app', L, y + 36); }
+  }
+  function drawFrame(g, data, scenes, time, opt) {
+    const [Wd, Ht] = SIZE;
+    let acc = 0, idx = 0; while (idx < scenes.length - 1 && time >= acc + scenes[idx].d) { acc += scenes[idx].d; idx++; }
+    const sc = scenes[idx], lt = time - acc, p = lt / sc.d;
+    const fadeIn = idx === 0 ? 1 : ease(lt / 0.25), fadeOut = idx < scenes.length - 1 ? 1 - ease((lt - (sc.d - 0.25)) / 0.25) * 0.6 : 1;
+    g.save(); g.globalAlpha = 1; g.fillStyle = '#1d1712'; g.fillRect(0, 0, Wd, Ht);
+    if (sc.kind === 'media') {
+      const src = sc.it.type === 'vid' ? sc.video : sc.it.img;
+      g.globalAlpha = fadeIn * fadeOut;
+      if (src && (sc.it.type !== 'vid' || src.readyState >= 2)) cover(g, src, 0, 0, Wd, Ht, sc.it.type === 'vid' ? 1.0 : 1.04 + p * 0.08, sc.it.type === 'vid' ? 0 : (sc.pan || 0) * p * 36);
+      else if (sc.last) cover(g, sc.last, 0, 0, Wd, Ht, 1, 0);
+      g.globalAlpha = 1; g.textBaseline = 'alphabetic';
+      if (sc.n === 0) { const a = 1 - ease((lt - 2.2) / 0.5); if (a > 0) drawIntro(g, opt, data, a * ease(lt / 0.4 + 0.3), lt); }
+      else if (sc.stop) drawStopLower(g, sc.stop, sc.stopN, sc.stopTotal, ease(lt / 0.4) * (1 - ease((lt - (sc.d - 0.3)) / 0.3)), lt);
+    } else if (sc.kind === 'intro' || sc.kind === 'stop') {
+      if (hero) cover(g, hero, 0, 0, Wd, Ht, 1.06 + p * 0.08, (sc.pan || 0) * p * 40);
+      if (sc.kind === 'intro') drawIntro(g, opt, data, ease(lt / 0.5), lt);
+      else { g.fillStyle = 'rgba(29,23,18,.35)'; g.fillRect(0, 0, Wd, Ht); drawStopLower(g, sc.stop, sc.n, sc.total, ease(lt / 0.4), lt); }
+    } else {
+      if (sc.bg) cover(g, sc.bg, 0, 0, Wd, Ht, 1.08, 0);
+      g.globalAlpha = ease(lt / 0.4); drawEnd(g, opt);
+    }
+    // Tester's own name stays small in the corner for the whole reel
+    if (!opt.owner && opt.name && sc.kind !== 'end') {
+      g.globalAlpha = 0.9; g.font = '600 26px Inter, sans-serif'; g.fillStyle = 'rgba(0,0,0,.35)'; g.fillText(opt.name, L + 2, 122); g.fillStyle = '#fffaf3'; g.fillText(opt.name, L, 120);
     }
     g.restore();
   }
 
-  function pickType() {
-    const c = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
-    return window.MediaRecorder ? c.find(t => MediaRecorder.isTypeSupported(t)) : null;
+  function pickType(audio) {
+    const c = audio
+      ? ['video/mp4;codecs="avc1.42E01E,mp4a.40.2"', 'video/mp4;codecs=avc1,mp4a', 'video/mp4;codecs=avc1,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+    return window.MediaRecorder ? c.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) : null;
   }
+  async function prepClip(v, it) {
+    if (v._url !== it.url) { v._url = it.url; v.src = it.url; await once(v, 'loadedmetadata', 8000); }
+    if (Math.abs(v.currentTime - it.start) > 0.05) { v.currentTime = it.start; await once(v, 'seeked', 5000); }
+  }
+
+  // Everything before the first "await" runs inside the tap, which iPhone needs to allow sound.
   async function make() {
+    if (busy) return;
     const cv = $('reelCanvas'), msg = $('reelMsg'); if (!cv) return;
-    const type = pickType(); if (!type || !cv.captureStream) { msg.textContent = W(T.nosupport); return; }
-    $('reelMake').disabled = true; msg.textContent = W(T.making);
-    try { await Promise.all(['700 72px "Cormorant Garamond"', '500 30px Inter', '500 36px "Noto Sans JP"'].map(f => document.fonts.load(f))); } catch (e) {}
-    if (!hero) hero = await loadImg('hero-kyoto.jpg');
-    const imgs = []; for (const f of photos.slice(0, 8)) { const u = URL.createObjectURL(f); const i = await loadImg(u); if (i) imgs.push(i); }
-    const data = dayData();
-    const scenes = [{kind: 'intro', d: 2.6, img: imgs[0] || hero, pan: -1}];
-    data.stops.forEach((s, i) => scenes.push({kind: 'stop', d: 2.3, stop: s, n: i + 1, img: imgs.length ? imgs[(i + 1) % imgs.length] : null, pan: i % 2 ? 1 : -1}));
-    scenes.push({kind: 'end', d: 2.8, img: hero});
-    const total = scenes.reduce((a, s) => a + s.d, 0);
-    const g = cv.getContext('2d'); cv.width = SIZE[0]; cv.height = SIZE[1];
-    drawFrame(g, data, scenes, 0);
-    const stream = cv.captureStream(FPS); const rec = new MediaRecorder(stream, {mimeType: type, videoBitsPerSecond: 6000000}); const chunks = [];
-    rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
-    const done = new Promise(r => rec.onstop = r);
-    rec.start(250); const t0 = performance.now();
-    await new Promise(res => { const step = () => { const t = (performance.now() - t0) / 1000; drawFrame(g, data, scenes, Math.min(t, total - 0.001)); msg.textContent = W(T.making) + ' ' + Math.min(100, Math.round(t / total * 100)) + '%'; if (t < total) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
-    rec.stop(); await done;
-    lastBlob = new Blob(chunks, {type: type.split(';')[0]});
-    msg.textContent = ''; $('reelMake').disabled = false;
-    $('reelOut').innerHTML = `<div class="row" style="gap:8px;margin-top:8px"><button id="reelShare">${W(T.share)}</button><button class="ghost" id="reelSave">${W(T.save)}</button></div>`;
+    const vids = items.filter(i => i.type === 'vid');
+    if (!pickType(false) || !cv.captureStream) { msg.textContent = W(T.nosupport); return; }
+    busy = true; $('reelMake').disabled = true; msg.textContent = W(T.making);
+    const opt = {owner: ownerView(), stops: !!($('reelStops') || {checked: true}).checked}; store.set('ad-reelStops', opt.stops);
+    if (!opt.owner) { opt.name = String(($('reelName') || {}).value || '').trim().slice(0, 40); opt.credit = !!($('reelCredit') || {}).checked; store.set('ad-reelName', opt.name); store.set('ad-reelCredit', opt.credit); }
+    const pv = $('reelPrev'); if (pv) pv.pause();
+    let actx = null, dest = null; const pool = [];
+    if (vids.length) {
+      try { const C = window.AudioContext || window.webkitAudioContext; if (C) { actx = new C(); actx.resume(); } } catch (e) { actx = null; }
+      for (let k = 0; k < Math.min(2, vids.length); k++) {
+        const v = mkVideo(); v.muted = !actx; sheet.appendChild(v); v._url = vids[k].url; v.src = vids[k].url; pool.push(v);
+        try { const pr = v.play(); if (pr && pr.then) pr.then(() => v.pause()).catch(() => {}); } catch (e) {}
+      }
+      if (actx) {
+        try { dest = actx.createMediaStreamDestination(); pool.forEach(v => actx.createMediaElementSource(v).connect(dest)); }
+        catch (e) { dest = null; pool.forEach(v => { v.muted = true; }); }
+      }
+    }
+    try {
+      try { await Promise.all(['700 72px "Cormorant Garamond"', '500 30px Inter', '500 36px "Noto Sans JP"'].map(f => document.fonts.load(f))); } catch (e) {}
+      if (!hero) hero = await loadImg('hero-kyoto.jpg');
+      const data = dayData(), scenes = [];
+      if (items.length) {
+        let vi = 0, stopI = 0; const total = Math.min(data.stops.length, items.length - 1);
+        items.forEach((it, i) => {
+          const sc = {kind: 'media', it, n: i, d: it.type === 'vid' ? it.len : PHOTO_D, pan: i % 2 ? 1 : -1};
+          if (it.type === 'vid') { sc.video = pool[vi % 2]; sc.vi = vi++; }
+          if (opt.stops && i > 0 && stopI < total) { sc.stop = data.stops[stopI++]; sc.stopN = stopI; sc.stopTotal = total; }
+          scenes.push(sc);
+        });
+        scenes.forEach((s, i) => { if (s.kind === 'media' && s.it.type === 'vid' && i > 0) { const prev = scenes[i - 1]; s.last = prev.it.type === 'img' ? prev.it.img : null; } });
+      } else {
+        scenes.push({kind: 'intro', d: 2.6, pan: -1});
+        (opt.stops ? data.stops.slice(0, 7) : []).forEach((s, i, a) => scenes.push({kind: 'stop', d: 2.3, stop: s, n: i + 1, total: a.length, pan: i % 2 ? 1 : -1}));
+      }
+      if (opt.owner || opt.name || opt.credit) { const lastImg = [...items].reverse().find(x => x.type === 'img'); scenes.push({kind: 'end', d: END_D, bg: lastImg ? lastImg.img : hero}); }
+      const totalD = scenes.reduce((a, s) => a + s.d, 0);
+      // Get the first two clips ready at their chosen start
+      await Promise.all(pool.map((v, k) => prepClip(v, vids[k])));
+
+      const g = cv.getContext('2d'); cv.width = SIZE[0]; cv.height = SIZE[1];
+      drawFrame(g, data, scenes, 0, opt);
+      const vstream = cv.captureStream(FPS), tracks = vstream.getVideoTracks();
+      const aTracks = dest ? dest.stream.getAudioTracks() : [];
+      let type = pickType(aTracks.length > 0), rec = null, withSound = aTracks.length > 0;
+      try { rec = new MediaRecorder(new MediaStream([...tracks, ...aTracks]), {mimeType: type, videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000}); }
+      catch (e) { withSound = false; type = pickType(false); rec = new MediaRecorder(new MediaStream(tracks), {mimeType: type, videoBitsPerSecond: 6000000}); }
+      const chunks = []; rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
+      const done = new Promise(r => rec.onstop = r);
+      rec.start(250); const t0 = performance.now();
+      let cur = -1;
+      await new Promise(res => {
+        const step = () => {
+          const t = (performance.now() - t0) / 1000;
+          let acc = 0, idx = 0; while (idx < scenes.length - 1 && t >= acc + scenes[idx].d) { acc += scenes[idx].d; idx++; }
+          if (idx !== cur) {
+            const prev = scenes[cur];
+            if (prev && prev.video) { prev.video.pause(); const nextVi = prev.vi + 2; if (vids[nextVi]) prepClip(prev.video, vids[nextVi]); }
+            cur = idx; const sc = scenes[cur];
+            if (sc.video) { try { sc.video.play().catch(() => {}); } catch (e) {} }
+          }
+          drawFrame(g, data, scenes, Math.min(t, totalD - 0.001), opt);
+          msg.textContent = W(T.making) + ' ' + Math.min(100, Math.round(t / totalD * 100)) + '%';
+          if (t < totalD) requestAnimationFrame(step); else res();
+        };
+        requestAnimationFrame(step);
+      });
+      pool.forEach(v => v.pause());
+      rec.stop(); await done;
+      lastBlob = new Blob(chunks, {type: type.split(';')[0]});
+      lastBlob.owner = opt.owner;
+      msg.textContent = vids.length && !withSound ? W(T.nosound) : '';
+      $('reelOut').innerHTML = `<div class="row" style="gap:8px;margin-top:8px"><button id="reelShare">${W(T.share)}</button><button class="ghost" id="reelSave">${W(T.save)}</button></div>`;
+    } catch (e) {
+      msg.textContent = (e && e.message) || 'Something went wrong. Try again.';
+    } finally {
+      pool.forEach(v => { v.pause(); v.removeAttribute('src'); try { v.load(); } catch (e) {} v.remove(); });
+      try { actx && actx.close(); } catch (e) {}
+      busy = false; if ($('reelMake')) $('reelMake').disabled = false;
+    }
   }
-  function fileName() { const d = dayData(); return ('Arly Diaries ' + d.area + ' ' + d.kicker.toLowerCase()).replace(/[^\w\s-]/g, '').replace(/\s+/g, ' ').trim() + (lastBlob.type.includes('mp4') ? '.mp4' : '.webm'); }
+  function fileName() {
+    const d = dayData(), base = (lastBlob && lastBlob.owner ? 'Arly Diaries ' : 'My Japan reel ') + d.area + ' day ' + d.day;
+    return base.replace(/[^\p{L}\p{N}\s_.-]/gu, '').replace(/\s+/g, ' ').trim() + (lastBlob.type.includes('mp4') ? '.mp4' : '.webm');
+  }
   async function share() {
     if (!lastBlob) return; const f = new File([lastBlob], fileName(), {type: lastBlob.type});
     try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: 'My day in Japan'}); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     save();
   }
   function save() { if (!lastBlob) return; const u = URL.createObjectURL(lastBlob); const a = document.createElement('a'); a.href = u; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+
+  function styles() {
+    if ($('reelCss')) return;
+    const s = document.createElement('style'); s.id = 'reelCss';
+    s.textContent = `#reelItems{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 4px;scroll-snap-type:x proximity}
+      #reelItems .ri{position:relative;flex:0 0 64px;height:100px;border-radius:12px;overflow:hidden;background:#2e251e;border:2px solid transparent;scroll-snap-align:start;cursor:pointer}
+      #reelItems .ri.on{border-color:var(--green,#5d7254)}
+      #reelItems .ri img{width:100%;height:100%;object-fit:cover;display:block}
+      #reelItems .ri-v{display:grid;place-items:center;height:100%;font-size:26px}
+      #reelItems em{position:absolute;left:4px;bottom:4px;font:600 11px Inter,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 5px;border-radius:6px;font-style:normal}
+      #reelItems button{position:absolute;min-height:0;min-width:0;width:24px;height:24px;padding:0;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:24px}
+      #reelItems .ri-x{top:3px;right:3px}#reelItems .ri-l{top:3px;left:3px;font-size:16px}
+      #reelTrim{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:16px}
+      #reelCanvas{width:100%;max-width:240px;display:block;margin:10px auto 0;border-radius:14px;background:#1d1712}
+      .reel-opt{display:block;margin-top:10px}.reel-opt input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:var(--card)}`;
+    document.head.appendChild(s);
+  }
   function open() {
-    if (sheet) return; photos = []; lastBlob = null;
+    if (sheet) return; items = []; sel = -1; lastBlob = null; styles();
+    const owner = ownerView();
     sheet = document.createElement('div'); sheet.id = 'reelSheet'; sheet.className = 'aa-like';
     sheet.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:400;background:var(--card);border-radius:24px 24px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.25);max-height:88vh;overflow:auto;padding:12px 18px calc(18px + env(safe-area-inset-bottom))';
-    sheet.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:24px">${W(T.h)}</h3><button class="ghost" id="reelClose" aria-label="${W(T.close)}" style="min-height:40px;min-width:40px;padding:0">✕</button></div>
+    sheet.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:24px">${W(T.h)}</h3><button class="ghost" id="reelClose" aria-label="${esc(W(T.close))}" style="min-height:40px;min-width:40px;padding:0">✕</button></div>
       <p class="muted" style="margin:6px 0 10px">${W(T.p)}</p>
-      <div class="row" style="gap:8px"><label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600">${W(T.photos)}<input type="file" id="reelPhotos" accept="image/*" multiple hidden></label><button id="reelMake">${W(T.make)}</button></div>
+      <div class="row" style="gap:8px"><label id="reelAddLbl" class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600">${W(T.add)}<input type="file" id="reelFiles" accept="image/*,video/*" multiple hidden></label><button id="reelMake">${W(T.make)}</button></div>
+      <p class="muted" id="reelCount" style="margin:8px 0 0;font-size:14px"></p>
+      <div id="reelItems"></div><div id="reelTrim" hidden></div>
+      <label class="reel-opt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="reelStops" ${store.get('ad-reelStops', true) ? 'checked' : ''}> ${W(T.stops)}</label>
+      ${owner ? `<p class="muted" style="margin:10px 0 0;font-size:14px">✨ ${W(T.owner)}</p>`
+        : `<label class="reel-opt">${W(T.name)}<input type="text" id="reelName" maxlength="40" placeholder="@yourname" value="${esc(store.get('ad-reelName', ''))}"></label>
+           <label class="reel-opt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="reelCredit" ${store.get('ad-reelCredit', false) ? 'checked' : ''}> ${W(T.credit)}</label>`}
       <p class="muted" id="reelMsg" role="status" style="margin:8px 0 0"></p><canvas id="reelCanvas" width="720" height="1280"></canvas><div id="reelOut"></div>`;
     document.body.appendChild(sheet);
-    loadImg('hero-kyoto.jpg').then(i => { hero = i; const cv = $('reelCanvas'); if (cv) { const d = dayData(); drawFrame(cv.getContext('2d'), d, [{kind: 'intro', d: 3, img: hero}], 2); } });
+    loadImg('hero-kyoto.jpg').then(i => { hero = i; const cv = $('reelCanvas'); if (cv && !busy) { const d = dayData(); drawFrame(cv.getContext('2d'), d, [{kind: 'intro', d: 3}], 2, {owner}); } });
   }
-  function close() { if (sheet) { sheet.remove(); sheet = null; } }
+  function close() {
+    if (!sheet || busy) return;
+    items.forEach(it => { try { URL.revokeObjectURL(it.url); } catch (e) {} });
+    items = []; sheet.remove(); sheet = null;
+  }
   document.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'reelBtn') open(); else if (b.id === 'reelClose') close(); else if (b.id === 'reelMake') make(); else if (b.id === 'reelShare') share(); else if (b.id === 'reelSave') save();
+    const b = e.target.closest('button');
+    if (b) {
+      if (b.id === 'reelBtn') return open();
+      if (b.id === 'reelClose') return close();
+      if (b.id === 'reelMake') return make();
+      if (b.id === 'reelShare') return share();
+      if (b.id === 'reelSave') return save();
+      if (busy) return;
+      if (b.dataset.rx != null) { const i = +b.dataset.rx; const [it] = items.splice(i, 1); try { URL.revokeObjectURL(it.url); } catch (x) {} if (sel === i) sel = -1; else if (sel > i) sel--; lastBlob = null; $('reelOut').innerHTML = ''; return renderItems(); }
+      if (b.dataset.rl != null) { const i = +b.dataset.rl; [items[i - 1], items[i]] = [items[i], items[i - 1]]; if (sel === i) sel--; else if (sel === i - 1) sel++; lastBlob = null; $('reelOut').innerHTML = ''; return renderItems(); }
+      if (b.dataset.len != null) { const it = items[sel]; if (it) { it.len = Math.min(+b.dataset.len, it.dur); it.start = Math.min(it.start, Math.max(0, it.dur - it.len)); lastBlob = null; $('reelOut').innerHTML = ''; renderItems(); } return; }
+    }
+    const tile = e.target.closest('[data-ri]');
+    if (tile && !busy) { const i = +tile.dataset.ri; sel = sel === i || items[i].type !== 'vid' ? -1 : i; renderItems(); }
   });
-  document.addEventListener('change', e => { if (e.target.id === 'reelPhotos') { photos = [...e.target.files].filter(f => /^image\//.test(f.type)); $('reelMsg').textContent = W(T.nphotos).replace('{n}', photos.length); } });
+  document.addEventListener('input', e => {
+    if (e.target.id === 'reelStart') { const it = items[sel]; if (!it) return; it.start = +e.target.value; $('reelStartV').textContent = fmt(it.start); const v = $('reelPrev'); if (v) v.currentTime = it.start; lastBlob = null; $('reelOut').innerHTML = ''; }
+  });
+  document.addEventListener('change', e => { if (e.target.id === 'reelFiles') { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); } });
 })();
