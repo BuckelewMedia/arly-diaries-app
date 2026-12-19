@@ -1,6 +1,6 @@
 // Offline support: keeps the app's own files on the phone so it opens without signal.
 // Live data (maps, nearby search, AI) still needs a connection.
-const CACHE = 'arly-v15';
+const CACHE = 'arly-v16';
 const FILES = ['./', 'index.html', 'config.js', 'web-shim.js', 'i18n.js', 'i18n-more.js', 'helpers.js', 'near.js',
   'general.js', 'tips.js', 'yen.js', 'guides.js', 'conv.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',

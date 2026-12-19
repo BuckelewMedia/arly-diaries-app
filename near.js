@@ -256,6 +256,7 @@ async function renderNext() {
   }
   let T0 = {}; try { T0 = getTrip(); } catch (e) {}
   box.innerHTML = `<p class="muted" style="margin:0 0 6px"><a href="#trips">${esc(nf('from', {p: T0.name || '', d: S.day + 1}))}</a></p><span class="fl">${nl('next')} · ${i + 1}/${list.length}</span><h3 style="margin:2px 0">${esc(n)}</h3>${j || h ? `<div class="sc-h" lang="ja">${esc(j || h)}</div>` : ''}${live}
+  <button class="navbtn" id="nearAskAI" style="width:100%;border:0">🤖 ${nl('ask')}<small class="nb-s">${esc(nl('aiP'))}</small></button>
   <a class="ghost gmapsbtn" href="${navLink}" target="_blank" rel="noopener">${hl(HX.gmaps)}</a>
   <div class="row" style="margin-top:8px"><button class="ghost" id="nearSay">${nl('sayIt')}</button><button class="ghost" data-nearidx="1">${nl('here')}</button>${i > 0 ? `<button class="ghost" data-nearidx="-1">${nl('back')}</button>` : ''}</div>
   <div class="row" style="margin-top:8px"><button class="ghost" id="nearLost">${nl('lost')}</button>${NEAR.pos && 'DeviceOrientationEvent' in window && NEAR.heading == null ? `<button class="ghost" id="nearCompass">${nl('compass')}</button>` : ''}</div>`;
@@ -336,9 +337,9 @@ Rules: Give 3 to 6 short numbered steps they can follow right now. Use the neare
 Also give one short polite Japanese sentence they could show or say to staff about this situation.
 Return only JSON: {"steps":["..."],"japanese":"","hiragana":"","romaji":"","meaning":""}`;
   try {
-    const r = await ai.json(prompt, {modelTier: 'default'});
+    const r = await ai.json(prompt, {modelTier: 'default', fast: true});
     const steps = Array.isArray(r?.steps) ? r.steps : [];
-    out.innerHTML = `<ol class="aisteps">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` +
+    out.innerHTML = `<ol class="aisteps">${steps.map(x => `<li>${esc(String(x).replace(/^\s*\d+[.)]\s*/, ''))}</li>`).join('')}</ol>` +
       (r?.japanese ? `<div class="sc"><span class="fl">${nl('saySt')}</span><div class="sc-j" lang="ja">${esc(r.japanese)}</div><div class="sc-h">${esc(r.hiragana || '')}</div><div class="sc-r">${esc(r.romaji || '')}</div><div class="sc-m">${esc(r.meaning || '')}</div><div class="row"><button class="ghost spk" data-say="${esc(r.japanese)}">${hl(HX.play)}</button><button class="ghost" data-big="${esc(JSON.stringify([r.japanese, r.hiragana || '', r.romaji || '', r.meaning || '']))}">${hl(HX.big)}</button></div></div>` : '') +
       `<p class="sample">${nl('aiWarn')}</p>`;
     speak(steps.join('. '));
@@ -371,6 +372,7 @@ document.addEventListener('click', e => {
   if (b.id === 'nearLocate') locate();
   else if (b.dataset.nearcat) searchCat(b.dataset.nearcat);
   else if (b.dataset.nearidx) { const {list} = dayStops(); setIdx(Math.max(0, Math.min(list.length, getIdx() + +b.dataset.nearidx))); renderNext(); }
+  else if (b.id === 'nearAskAI') { const t = document.getElementById('aiQ'); const q = nl('q2'); if (t) { t.value = q; t.scrollIntoView({behavior: 'smooth', block: 'center'}); } askGuide(q); }
   else if (b.id === 'nearSay') sayWay();
   else if (b.id === 'nearLost') lostCard();
   else if (b.id === 'nearCompass') enableCompass();
