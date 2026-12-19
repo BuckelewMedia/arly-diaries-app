@@ -64,6 +64,12 @@ h2{font:700 24px 'Cormorant Garamond',serif;margin:0 0 10px}
       <input id="cfile" type="file" accept=".json,application/json">
       <p class="muted" id="cmsg" role="status"></p>
     </section>
+    <section class="card"><h2>Your personal trip (only you)</h2>
+      <p class="muted" id="pstat"></p>
+      <label for="pfile" style="font-weight:500">Upload the file Claude sent you (“Arly Diaries personal trip.json”). It’s stored privately in your Cloudflare helper and only sent to a phone unlocked with your owner key. Testers never get it.</label>
+      <input id="pfile" type="file" accept=".json,application/json">
+      <p class="muted" id="pmsg" role="status"></p>
+    </section>
     <section class="card"><h2>Free-forever testers</h2><div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Name</th><th>Email</th><th>Language</th><th>Joined</th><th></th></tr></thead><tbody id="list"></tbody></table></div></section>
     <section class="card"><h2>Waitlist</h2><div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Joined</th></tr></thead><tbody id="wait"></tbody></table></div></section>
   </div>
@@ -92,6 +98,7 @@ h2{font:700 24px 'Cormorant Garamond',serif;margin:0 0 10px}
     $('fill').style.width = Math.min(100, data.given / data.max * 100) + '%';
     $('left').textContent = data.given >= data.max ? 'All spots are taken. New people go to the waitlist.' : (data.max - data.given) + ' free-forever spots left';
     $('cstat').textContent = data.content ? 'Uploaded ' + day(data.content.uploaded) + (data.content.ver ? ' · version ' + data.content.ver : '') : 'Not uploaded yet. Until you upload it, the app uses the copy on the website.';
+    $('pstat').textContent = data.personal ? 'Uploaded ' + day(data.personal.uploaded) + ' · ' + data.personal.days + ' days' : 'Not uploaded yet.';
     $('list').innerHTML = data.testers.length ? data.testers.map(t => `<tr><td class="n">${esc(t.n)}</td><td>${esc(t.name)}</td><td><a href="mailto:${esc(t.email)}">${esc(t.email)}</a></td><td>${esc((t.lang || '').toUpperCase())}</td><td>${day(t.ts)}</td><td><button class="rm" data-rm="${esc(t.pass)}" data-nm="${esc(t.name)}">Remove</button></td></tr>`).join('') : '<tr><td colspan="6" class="muted">No testers yet.</td></tr>';
     $('wait').innerHTML = data.waitlist.length ? data.waitlist.map(w => `<tr><td>${esc(w.name)}</td><td><a href="mailto:${esc(w.email)}">${esc(w.email)}</a></td><td>${day(w.ts)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Nobody on the waitlist.</td></tr>';
   }
@@ -104,7 +111,7 @@ h2{font:700 24px 'Cormorant Garamond',serif;margin:0 0 10px}
   $('key').addEventListener('keydown', e => { if (e.key === 'Enter') $('open').click(); });
   $('refresh').onclick = load;
   $('logout').onclick = () => { try { localStorage.removeItem('ad-ownerKey'); } catch (e) {} key = ''; $('key').value = ''; $('out').hidden = true; $('login').hidden = false; };
-  $('owner').onclick = () => { try { localStorage.setItem('ad-pass', JSON.stringify(key)); localStorage.setItem('ad-spot', JSON.stringify(null)); } catch (e) {} $('ownerMsg').textContent = 'Done. The app on this phone is unlocked for you as the owner, without using a tester spot.'; };
+  $('owner').onclick = () => { try { localStorage.setItem('ad-pass', JSON.stringify(key)); localStorage.setItem('ad-spot', JSON.stringify(null)); localStorage.setItem('ad-owner', '1'); } catch (e) {} $('ownerMsg').textContent = 'Done! Opening the app…'; setTimeout(() => { location.href = './#home'; }, 800); };
   $('csv').onclick = () => data && csv(data.testers, [['Spot', t => t.n], ['Name', t => t.name], ['Email', t => t.email], ['Language', t => t.lang], ['Joined', t => day(t.ts)]], 'Arly Diaries testers.csv');
   $('wcsv').onclick = () => data && csv(data.waitlist, [['Name', w => w.name], ['Email', w => w.email], ['Joined', w => day(w.ts)]], 'Arly Diaries waitlist.csv');
   $('cfile').addEventListener('change', async e => {
@@ -115,6 +122,16 @@ h2{font:700 24px 'Cormorant Garamond',serif;margin:0 0 10px}
       $('cmsg').textContent = '✓ Uploaded: ' + d.days + ' route days, ' + d.guides + ' city guides, ' + d.shop + ' shopping items, ' + d.tips + ' tips. Tell Claude it’s done.';
       load();
     } catch (x) { $('cmsg').textContent = 'Couldn’t upload: ' + x.message; }
+    e.target.value = '';
+  });
+  $('pfile').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return; $('pmsg').textContent = 'Uploading…';
+    try {
+      const obj = JSON.parse(await f.text());
+      const d = await call({personal: obj});
+      $('pmsg').textContent = '✓ Uploaded your personal trip: ' + d.days + ' days, ' + d.alerts + ' booking reminders.';
+      load();
+    } catch (x) { $('pmsg').textContent = 'Couldn’t upload: ' + x.message; }
     e.target.value = '';
   });
   document.addEventListener('click', async e => {

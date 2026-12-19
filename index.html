@@ -501,7 +501,41 @@ const GEN_ALERTS=[
  {id:'g-takkyubin',title:'Luggage forwarding (takkyubin)',when:'The day before you change cities',why:'Ship your suitcase hotel to hotel and ride light. Your front desk usually helps fill out the form.',link:'https://www.global-yamato.com/en/hands-free-travel/'}
 ];
 let ALERTS=[],TRIP=[];
-const SHOP=[{"c":"Skincare · Cleansers","n":"Skincare · Cleansers 1","w":""},{"c":"Skincare · Cleansers","n":"Skincare · Cleansers 2","w":""},{"c":"Skincare · Cleansers","n":"Skincare · Cleansers 3","w":""},{"c":"Skincare · Toners & Moisturizers","n":"Skincare · Toners & Moisturizers 1","w":""},{"c":"Skincare · Toners & Moisturizers","n":"Skincare · Toners & Moisturizers 2","w":""},{"c":"Skincare · Toners & Moisturizers","n":"Skincare · Toners & Moisturizers 3","w":""},{"c":"Skincare · Toners & Moisturizers","n":"Skincare · Toners & Moisturizers 4","w":""},{"c":"Skincare · Toners & Moisturizers","n":"Skincare · Toners & Moisturizers 5","w":""},{"c":"Skincare · Treatments & Masks","n":"Skincare · Treatments & Masks 1","w":""},{"c":"Skincare · Treatments & Masks","n":"Skincare · Treatments & Masks 2","w":""},{"c":"Skincare · Treatments & Masks","n":"Skincare · Treatments & Masks 3","w":""},{"c":"Skincare · Treatments & Masks","n":"Skincare · Treatments & Masks 4","w":""},{"c":"Sun Protection","n":"Sun Protection 1","w":""},{"c":"Sun Protection","n":"Sun Protection 2","w":""},{"c":"Makeup","n":"Makeup 1","w":""},{"c":"Hair Care","n":"Hair Care 1","w":""},{"c":"Hair Care","n":"Hair Care 2","w":""},{"c":"Body & Foot Care","n":"Body & Foot Care 1","w":""},{"c":"Body & Foot Care","n":"Body & Foot Care 2","w":""},{"c":"Oral Care","n":"Oral Care 1","w":""},{"c":"Health & Pharmacy","n":"Health & Pharmacy 1","w":""},{"c":"Health & Pharmacy","n":"Health & Pharmacy 2","w":""},{"c":"Teas & Matcha","n":"Teas & Matcha 1","w":""},{"c":"Teas & Matcha","n":"Teas & Matcha 2","w":""},{"c":"Teas & Matcha","n":"Teas & Matcha 3","w":""},{"c":"Teas & Matcha","n":"Teas & Matcha 4","w":""},{"c":"Snacks & Sweets","n":"Snacks & Sweets 1","w":""},{"c":"Snacks & Sweets","n":"Snacks & Sweets 2","w":""},{"c":"Snacks & Sweets","n":"Snacks & Sweets 3","w":""},{"c":"Snacks & Sweets","n":"Snacks & Sweets 4","w":""},{"c":"Pantry & Gifts","n":"Pantry & Gifts 1","w":""},{"c":"Regional Finds","n":"Regional Finds 1","w":""},{"c":"Regional Finds","n":"Regional Finds 2","w":""}];
+const SHOP=[
+ {c:'Skincare · Cleansers',n:'DHC Deep Cleansing Oil',j:'DHC 薬用ディープクレンジングオイル',h:'でぃーえいちしー やくよう でぃーぷくれんじんぐおいる',w:'Olive-oil cleanser that melts makeup; massage on dry skin, then rinse. Drugstores, Don Quijote'},
+ {c:'Skincare · Cleansers',n:'Softymo cleansing oil (Kosé Cosmeport)',j:'ソフティモ クレンジングオイル',h:'そふてぃも くれんじんぐおいる',w:'Budget makeup remover in big pump bottles or refills. Drugstores'},
+ {c:'Skincare · Cleansers',n:'Senka Perfect Whip',j:'専科 パーフェクトホイップ',h:'せんか ぱーふぇくとほいっぷ',w:'Foaming face wash with a thick lather. Drugstores, konbini'},
+ {c:'Skincare · Toners & Moisturizers',n:'Hada Labo Gokujyun Premium lotion',j:'肌ラボ 極潤プレミアム ヒアルロン液',h:'はだらぼ ごくじゅんぷれみあむ ひあるろんえき',w:'Hyaluronic acid lotion, the watery step after cleansing. Drugstores, Don Quijote'},
+ {c:'Skincare · Toners & Moisturizers',n:'Naturie Hatomugi Skin Conditioning Milk',j:'ナチュリエ ハトムギ浸透乳液',h:'なちゅりえ はとむぎしんとうにゅうえき',w:'Light, big-bottle moisturizer people use on face and body. Drugstores'},
+ {c:'Skincare · Toners & Moisturizers',n:'Minon lotion',j:'ミノン 化粧水',h:'みのん けしょうすい',w:'Line made for sensitive skin; patch test first. Drugstores'},
+ {c:'Skincare · Toners & Moisturizers',n:'Kikumasamune sake lotion',j:'菊正宗 日本酒の化粧水',h:'きくまさむね にほんしゅの けしょうすい',w:'Made by a sake brewery. Big, heavy bottle, so plan luggage (or ship it with takkyubin). Drugstores'},
+ {c:'Skincare · Toners & Moisturizers',n:'Curél Intensive Moisture Cream',j:'キュレル 潤浸保湿フェイスクリーム',h:'きゅれる じゅんしんほしつ ふぇいすくりーむ',w:'Ceramide cream for dry, sensitive skin; use after lotion. Drugstores'},
+ {c:'Skincare · Treatments & Masks',n:'Melano CC vitamin C essence',j:'メラノCC 薬用しみ集中対策美容液',h:'めらのしーしー やくよう しみしゅうちゅうたいさく びようえき',w:'Vitamin C serum; start slowly and wear sunscreen by day. Drugstores'},
+ {c:'Skincare · Treatments & Masks',n:'LuLuLun sheet masks',j:'ルルルン',h:'るるるん',w:'Daily-use masks in multi-packs; follow the time on the pack. Drugstores, Loft, Plaza'},
+ {c:'Skincare · Treatments & Masks',a:1,n:'LANEIGE Water Sleeping Mask',j:'ラネージュ ウォーター スリーピングマスク',h:'らねーじゅ うぉーたー すりーぴんぐますく',w:'Korean overnight gel mask, also sold in Japan. Use as the last step at night. Loft, Plaza, @cosme STORE'},
+ {c:'Skincare · Treatments & Masks',a:1,n:'LANEIGE Bouncy & Firm Sleeping Mask',j:'ラネージュ バウンシー＆ファーム スリーピングマスク',h:'らねーじゅ ばうんしー あんど ふぁーむ すりーぴんぐますく',w:'Pink overnight mask for a plumper, glowy look. Check Loft or Plaza; compare online first.'},
+ {c:'Sun Protection',a:1,n:'Bioré UV Aqua Rich Watery Essence',j:'ビオレUV アクアリッチ',h:'びおれゆーぶい あくありっち',w:'Arly bought this in Japan and still reorders it online from Japanese Taste. Light water-based sunscreen; reapply after sweating. Drugstores, konbini'},
+ {c:'Sun Protection',n:'ANESSA Perfect UV (Shiseido)',j:'アネッサ パーフェクトUV',h:'あねっさ ぱーふぇくとゆーぶい',w:'Sunscreen built for long outdoor days; check the version on the box. Drugstores, department stores'},
+ {c:'Makeup',a:1,n:'Keana Pate Shokunin Essence BB Powder',j:'毛穴パテ職人 エッセンスBBパウダー',h:'けあなぱてしょくにん えっせんす びーびーぱうだー',w:'Pressed powder that softens the look of pores. Drugstores, Don Quijote'},
+ {c:'Hair Care',a:1,n:'&honey Deep Moist Hair Oil 3.0',j:'アンドハニー ディープモイスト ヘアオイル3.0',h:'あんどはにー でぃーぷもいすと へあおいる',w:'Honey-and-argan oil for dry hair; smooth it onto damp ends. Drugstores, Loft, Don Quijote'},
+ {c:'Hair Care',n:'Fino Premium Touch hair mask',j:'フィーノ プレミアムタッチ 浸透美容液ヘアマスク',h:'ふぃーの ぷれみあむたっち しんとうびようえき へあますく',w:'Rich weekly hair mask in a jar. Drugstores, Don Quijote'},
+ {c:'Body & Foot Care',a:1,n:'Kobayashi Nameraka Kakato heel stick',j:'小林製薬 なめらかかと スティック',h:'こばやしせいやく なめらかかと すてぃっく',w:'Twist-up balm for dry heels; apply after a bath. Drugstores'},
+ {c:'Body & Foot Care',a:1,n:'Tabibijin Kakato Tsurutsuru heel cream',j:'旅美人 かかとつるつるクリーム',h:'たびびじん かかと つるつるくりーむ',w:'Urea and marine-collagen cream for rough heels; fragrance-free. Drugstores, Don Quijote'},
+ {c:'Oral Care',a:1,n:'Sunstar G·U·M Dental Paste, Herb Mint',j:'サンスター G・U・M デンタルペースト ハーブミント',h:'さんすたー がむ でんたるぺーすと はーぶみんと',w:'Medicated gum-care toothpaste with 1450 ppm fluoride. Drugstores, supermarkets'},
+ {c:'Health & Pharmacy',a:1,n:'Harry Ace Premium α cold medicine (S Select)',j:'ハリーエースプレミアムα 総合感冒薬',h:'はりーえーすぷれみあむ あるふぁ そうごうかんぼうやく',w:'What Arly used when she caught a cold in Japan: an all-in-one cold medicine for sore throat, fever, cough, runny nose, sneezing, headache and body aches. Box dose: adults 15 and up, 3 tablets, up to 3 times a day, within 30 minutes after a meal; not for children under 15. It can make you drowsy, so don’t drive, and don’t combine it with other cold or pain medicines. It contains ibuprofen, a codeine-type cough ingredient and an ephedrine-type decongestant, so ask the pharmacist first if you take other medicines, are pregnant or breastfeeding, or have asthma, high blood pressure, or heart, liver or kidney problems. Codeine-type ingredients are controlled in the US, so don’t pack leftovers home without checking US Customs rules. Sold over the counter at drugstores, no prescription needed.'},
+ {c:'Health & Pharmacy',a:1,n:'Heparinoid moisturizing spray',j:'ヘパリン類似物質 外用スプレー',h:'へぱりんるいじぶっしつ がいよう すぷれー',w:'Medicated moisturizer for very dry skin. Arly’s bottle is a pharmacy-label version; drugstores sell over-the-counter ones (look for ヘパリン類似物質). Ask the pharmacist first, especially if you take blood thinners or have a bleeding condition.'},
+ {c:'Teas & Matcha',a:1,n:'Marukyu Koyamaen Aoarashi matcha',j:'丸久小山園 抹茶 青嵐',h:'まるきゅうこやまえん まっちゃ あおあらし',w:'Everyday Uji matcha from a historic tea house; great for lattes. Kyoto tea shops, department stores'},
+ {c:'Teas & Matcha',a:1,n:'Uji Matcha Kyō no Hana',j:'宇治抹茶 京の華',h:'うじまっちゃ きょうのはな',w:'Uji matcha in a gold tin. Tea shops in Uji and Kyoto'},
+ {c:'Teas & Matcha',a:1,n:'Wazuka sencha',j:'和束 煎茶',h:'わづか せんちゃ',w:'Green tea from Wazuka, Kyoto’s tea village. Wazuka tea shops, Uji'},
+ {c:'Teas & Matcha',a:1,n:'Wazuka hōjicha tea bags',j:'和束茶 ほうじ茶ティーバッグ',h:'わづかちゃ ほうじちゃ てぃーばっぐ',w:'Roasted, low-caffeine tea in easy tea bags. Tea shops in Wazuka and Uji'},
+ {c:'Snacks & Sweets',a:1,n:'Meiji Matcha Chocolate',j:'明治 抹茶チョコレート',h:'めいじ まっちゃ ちょこれーと',w:'Bite-size matcha chocolate blocks. Supermarkets, convenience stores'},
+ {c:'Snacks & Sweets',n:'Regional Kit Kat flavors',w:'Station gift shops, Don Quijote'},
+ {c:'Snacks & Sweets',n:'Royce’ chocolate (Hokkaido)',w:'Hokkaido shops, airports'},
+ {c:'Snacks & Sweets',n:'Jaga Pokkuru potato snacks',w:'Hokkaido souvenir shops'},
+ {c:'Pantry & Gifts',a:1,n:'Ume ochazuke (plum rice-tea seasoning)',j:'梅茶漬け',h:'うめちゃづけ',w:'Sprinkle on rice and pour hot green tea over it. Often sold gift-wrapped in pretty fabric, a lovely souvenir. Kyoto souvenir shops'},
+ {c:'Regional Finds',n:'Tatsuno usukuchi soy sauce',w:'Tatsuno old town shops'},
+ {c:'Regional Finds',n:'Gokayama washi paper',w:'Ainokura and Gokayama shops'}
+];
 
 window.__SHOP=SHOP;
 const BOOK=[
@@ -540,7 +574,6 @@ function setPreview(on){
  rerender();if(location.hash==='#creator'&&!isOwner)location.hash='#home';window.scrollTo(0,0);
 }
 function rerender(){renderHelpers();if(S.tab==='near')renderNear();renderConvo();renderFB();renderTrips();renderPhrases();renderAlerts();renderTips();renderSocials();renderYen();renderShop();renderMore();renderHome();renderChips();setMode(S.mode);if(S.tab==='creator')renderCreator();const a=store.get('aiTrip',null);if(a&&$('bOut').innerHTML)showPlan(a,true)}
-window.__rerender=()=>rerender();
 function setLang(l){S.lang=l;document.documentElement.dataset.lang=l;store.set('lang',l);CT=store.get('ct-'+l,{});document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));{const c=LANGS.find(x=>x[0]===l);$('langCur').textContent=c?c[2]:'EN';$('langPanel').hidden=true;$('langBtn').setAttribute('aria-expanded','false')}if(!booted)return;applyStatic();rerender();
  const st=$('status');if(st&&sample&&/^(Ready|Listo|Pronto)/.test(st.textContent))st.textContent=tr('Ready. Tap Translate.');const bs=$('bStatus');if(bs&&sample)bs.textContent=tr('Ready.')}
 
@@ -683,7 +716,7 @@ async function sendFB(){
  $('fbSend').disabled=false;
 }
 let fbUnsub=null;
-async function loadPrivate(){if(!db||!isOwner||TRIP.length)return;try{const r=await db.doc('private/arly').get();const v=r&&r.exists&&(typeof r.data==='function'?r.data():r.data);if(v&&Array.isArray(v.trip)){TRIP=v.trip;ALERTS=Array.isArray(v.alerts)?v.alerts:[];if(!S.picked){S.trip='mine';S.day=todayIdx()}rerender()}}catch(e){}}
+async function loadPrivate(){if(!isOwner||TRIP.length)return;if(window.ARLY_WEB){const v=window.arlyBeta&&arlyBeta.personal&&arlyBeta.personal();if(v&&Array.isArray(v.trip)){TRIP=v.trip;ALERTS=Array.isArray(v.alerts)?v.alerts:[];if(!S.picked){S.trip='mine';S.day=todayIdx()}rerender()}return}if(!db)return;try{const r=await db.doc('private/arly').get();const v=r&&r.exists&&(typeof r.data==='function'?r.data():r.data);if(v&&Array.isArray(v.trip)){TRIP=v.trip;ALERTS=Array.isArray(v.alerts)?v.alerts:[];if(!S.picked){S.trip='mine';S.day=todayIdx()}rerender()}}catch(e){}}
 function watchInbox(){if(!db||!isOwner||fbUnsub)return;const t=setTimeout(()=>{if(!$('inbox').dataset.loaded)$('inbox').innerHTML=`<p class="muted">${tr('Feedback couldn’t load right now.')}</p>`},10000);
  fbUnsub=db.collection('feedback').orderBy('at','desc').onSnapshot(async q=>{clearTimeout(t);$('inbox').dataset.loaded='1';const rows=q.docs.map(d=>d.data());
   if(!rows.length){$('fbSummary').textContent='';$('inbox').innerHTML=`<p class="muted">${tr('No feedback yet. Testers’ answers will appear here.')}</p>`;return}

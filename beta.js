@@ -45,7 +45,7 @@
     el.innerHTML = `<div class="wimg"></div><div class="wbody">${body}</div>`;
   }
   function close() { const el = document.getElementById('betaGate'); if (el) el.remove(); }
-  function lock() { const had = get(KEY); set(KEY, null); set(SPOT, null); set('ad-content', null); if (had) location.reload(); else openGate(); }
+  function lock() { const had = get(KEY); set(KEY, null); set(SPOT, null); set('ad-content', null); set('ad-personal', null); set('ad-owner', null); if (had) location.reload(); else openGate(); }
   function openGate() { gate(get('ad-waitlisted') ? 'full' : 'join'); }
   const unlocked = () => !cfg.AI_URL || !!get(KEY);
   async function loadContent() {
@@ -54,6 +54,7 @@
       const r = await post({content: pass}); const d = await r.json();
       if (r.status === 403 && d.error === 'pass') return lock();
       if (d && d.content) { set('ad-content', d.content); document.dispatchEvent(new CustomEvent('arly-content', {detail: d.content})); }
+      if (d && d.owner) { const fresh = !get('ad-personal') && d.personal; set('ad-owner', 1); if (d.personal) set('ad-personal', d.personal); if (fresh) location.reload(); }
     } catch (e) {}
   }
 
@@ -79,7 +80,7 @@
     try {
       const d = await (await post({check: pass})).json();
       if (d.setup === false) return;
-      if (d.ok) { set(CHECKED, Date.now()); if (d.spot != null) set(SPOT, d.spot); }
+      if (d.ok) { set(CHECKED, Date.now()); if (d.spot != null) set(SPOT, d.spot); if (d.owner) set('ad-owner', 1); }
       else if (d.v >= 5) lock();
     } catch (e) {}
   }
@@ -92,13 +93,28 @@
   }
 
   document.addEventListener('submit', e => { if (e.target.id === 'bgForm') join(e); });
+  // Hidden owner unlock: tap the small "Beta · first 100 testers" label 5 times quickly.
+  // Needed because a Home Screen app keeps its own storage, separate from Safari.
+  let taps = 0, tapT = 0;
+  async function ownerUnlock() {
+    const key = (prompt('Owner key') || '').trim(); if (!key) return;
+    try {
+      const d = await (await post({check: key})).json();
+      if (d && d.owner) { set(KEY, key); set(SPOT, null); set(CHECKED, Date.now()); set('ad-browse', null); set('ad-owner', 1); alert('You’re in as the owner. The full app is unlocked here.'); location.reload(); }
+      else alert('That key doesn’t match.');
+    } catch (err) { alert('Couldn’t check the key. Make sure you’re online and try again.'); }
+  }
   document.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('#betaGate .bg-k')) {
+      const now = Date.now(); taps = now - tapT < 1500 ? taps + 1 : 1; tapT = now;
+      if (taps >= 5) { taps = 0; ownerUnlock(); }
+    }
     if (e.target.id === 'bgDone') close();
     if (e.target.id === 'bgLook') { set('ad-browse', 1); close(); document.dispatchEvent(new Event('arly-browse')); }
   });
   addEventListener('hashchange', () => setTimeout(badge, 60));
 
-  window.arlyBeta = {pass: () => { const p = get(KEY); return p && p !== 'open' ? p : ''; }, lock, spot: () => get(SPOT), unlocked, open: openGate, waitlisted: () => !!get('ad-waitlisted')};
+  window.arlyBeta = {pass: () => { const p = get(KEY); return p && p !== 'open' ? p : ''; }, lock, spot: () => get(SPOT), unlocked, open: openGate, waitlisted: () => !!get('ad-waitlisted'), owner: () => !!get('ad-owner') && !!get(KEY), personal: () => get('ad-personal')};
   if (!cfg.AI_URL) return; // no helper configured: nothing to check
   const boot = () => {
     if (!get(KEY)) { if (!get('ad-browse')) openGate(); }

@@ -5,6 +5,8 @@
 //  - everything else -> null, so the app falls back to its free features
 (() => {
   window.ARLY_WEB = true;
+  // The Creator view needs Claude; on the website the owner page (admin.html) does that job.
+  try { const st = document.createElement('style'); st.textContent = '#creatorLink{display:none!important}'; document.head.appendChild(st); } catch (e) {}
   const cfg = window.ARLY_CONFIG || {};
 
   function aiShim() {
@@ -104,6 +106,8 @@
       use(name) {
         if (name === 'sample') return Promise.resolve(aiShim());
         if (name === 'dictation') return Promise.resolve(dictationShim());
+        // Owner (Arly) on this phone: turns on the My view / Tester view switch and her private trip.
+        if (name === 'user') return Promise.resolve(window.arlyBeta && arlyBeta.owner() ? {isOwner: async () => true, id: async () => 'owner'} : null);
         return Promise.resolve(null);
       }
     };
