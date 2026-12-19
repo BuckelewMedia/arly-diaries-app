@@ -14,6 +14,7 @@
     make: {en: '🎬 Make my reel', es: '🎬 Crear mi reel', it: '🎬 Crea il mio reel', pt: '🎬 Criar meu reel', fr: '🎬 Créer mon reel', de: '🎬 Reel erstellen'},
     making: {en: 'Making your reel… keep this screen open', es: 'Creando tu reel… deja esta pantalla abierta', it: 'Creo il reel… tieni aperta la schermata', pt: 'Criando seu reel… deixe esta tela aberta', fr: 'Création du reel… gardez l’écran ouvert', de: 'Reel wird erstellt… Bildschirm offen lassen'},
     opening: {en: 'Opening {n} of {t}…', es: 'Abriendo {n} de {t}…', it: 'Apro {n} di {t}…', pt: 'Abrindo {n} de {t}…', fr: 'Ouverture {n} sur {t}…', de: 'Öffne {n} von {t}…'},
+    ready: {en: 'Getting clip {n} of {t} ready…', es: 'Preparando clip {n} de {t}…', it: 'Preparo la clip {n} di {t}…', pt: 'Preparando clipe {n} de {t}…', fr: 'Préparation du clip {n} sur {t}…', de: 'Clip {n} von {t} wird vorbereitet…'},
     finding: {en: 'finding the best moment', es: 'buscando el mejor momento', it: 'cerco il momento migliore', pt: 'procurando o melhor momento', fr: 'recherche du meilleur moment', de: 'suche den besten Moment'},
     autoNote: {en: '✨ Skipped the shaky start and picked the steadiest part. Slide to change.', es: '✨ Se saltó el inicio movido y eligió la parte más estable. Desliza para cambiar.', it: '✨ Saltato l’inizio mosso, scelta la parte più stabile. Scorri per cambiare.', pt: '✨ Pulou o início tremido e escolheu a parte mais estável. Deslize para mudar.', fr: '✨ Début tremblé ignoré, partie la plus stable choisie. Glissez pour changer.', de: '✨ Wackeligen Anfang übersprungen, ruhigsten Teil gewählt. Zum Ändern schieben.'},
     auto: {en: 'Auto', es: 'Auto', it: 'Auto', pt: 'Auto', fr: 'Auto', de: 'Auto'},
@@ -39,7 +40,7 @@
     badclip: {en: 'One clip couldn’t be opened and was skipped.', es: 'Un clip no se pudo abrir y se omitió.', it: 'Una clip non si è aperta ed è stata saltata.', pt: 'Um clipe não abriu e foi pulado.', fr: 'Un clip n’a pas pu s’ouvrir et a été ignoré.', de: 'Ein Clip ließ sich nicht öffnen und wurde übersprungen.'},
     close: {en: 'Close', es: 'Cerrar', it: 'Chiudi', pt: 'Fechar', fr: 'Fermer', de: 'Schließen'}
   };
-  const SIZE = [720, 1280], FPS = 30, MAX = 10, PHOTO_D = 2.6, END_D = 2.6, LENS = [2, 3, 5];
+  const SIZE = [720, 1280], OUT = [1080, 1920], FPS = 30, MAX = 10, PHOTO_D = 2.6, END_D = 2.6, LENS = [2, 3, 5];
   let items = [], hero = null, lastBlob = null, sheet = null, sel = -1, busy = false;
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -247,7 +248,7 @@
     if (opt.credit) { g.fillStyle = '#e8ddd0'; g.font = '500 26px Inter, sans-serif'; g.fillText(W(T.made) + ' Arly Diaries', L, y); g.font = '400 22px Inter, sans-serif'; g.fillText('buckelewmedia.github.io/arly-diaries-app', L, y + 36); }
   }
   function drawFrame(g, data, scenes, time, opt) {
-    const [Wd, Ht] = SIZE;
+    const [Wd, Ht] = SIZE, K = g.canvas.width / Wd; g.setTransform(K, 0, 0, K, 0, 0);
     let acc = 0, idx = 0; while (idx < scenes.length - 1 && time >= acc + scenes[idx].d) { acc += scenes[idx].d; idx++; }
     const sc = scenes[idx], lt = time - acc, p = lt / sc.d;
     const fadeIn = idx === 0 ? 1 : ease(lt / 0.25), fadeOut = idx < scenes.length - 1 ? 1 - ease((lt - (sc.d - 0.25)) / 0.25) * 0.6 : 1;
@@ -281,6 +282,14 @@
       : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
     return window.MediaRecorder ? c.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) : null;
   }
+  async function warmClip(v, it) {
+    v.preload = 'auto';
+    await prepClip(v, it);
+    const g = v.volume; v.volume = 0;
+    try { const pr = v.play(); if (pr && pr.then) await Promise.race([pr, new Promise(r => setTimeout(r, 1500))]); await once(v, 'timeupdate', 1200); } catch (e) {}
+    v.pause(); v.volume = g;
+    v.currentTime = it.start; await once(v, 'seeked', 3000);
+  }
   async function prepClip(v, it) {
     if (v._url !== it.url) { v._url = it.url; v.src = it.url; await once(v, 'loadedmetadata', 8000); }
     if (Math.abs(v.currentTime - it.start) > 0.05) { v.currentTime = it.start; await once(v, 'seeked', 5000); }
@@ -299,8 +308,9 @@
     let actx = null, dest = null; const pool = [];
     if (vids.length) {
       try { const C = window.AudioContext || window.webkitAudioContext; if (C) { actx = new C(); actx.resume(); } } catch (e) { actx = null; }
-      for (let k = 0; k < Math.min(2, vids.length); k++) {
-        const v = mkVideo(); v.muted = !actx; sheet.appendChild(v); v._url = vids[k].url; v.src = vids[k].url; pool.push(v);
+      // One player per clip (iPhone Safari loses the sound if a player is reused for another clip)
+      for (let k = 0; k < vids.length; k++) {
+        const v = mkVideo(); v.preload = 'metadata'; v.muted = !actx; sheet.appendChild(v); v._url = vids[k].url; v.src = vids[k].url; pool.push(v);
         try { const pr = v.play(); if (pr && pr.then) pr.then(() => v.pause()).catch(() => {}); } catch (e) {}
       }
       if (actx) {
@@ -316,7 +326,7 @@
         let vi = 0, stopI = 0; const total = Math.min(data.stops.length, items.length - 1);
         items.forEach((it, i) => {
           const sc = {kind: 'media', it, n: i, d: it.type === 'vid' ? it.len : PHOTO_D, pan: i % 2 ? 1 : -1};
-          if (it.type === 'vid') { sc.video = pool[vi % 2]; sc.vi = vi++; }
+          if (it.type === 'vid') { sc.video = pool[vi]; sc.vi = vi++; }
           if (opt.stops && i > 0 && stopI < total) { sc.stop = data.stops[stopI++]; sc.stopN = stopI; sc.stopTotal = total; }
           scenes.push(sc);
         });
@@ -327,16 +337,20 @@
       }
       if (opt.owner || opt.name || opt.credit) { const lastImg = [...items].reverse().find(x => x.type === 'img'); scenes.push({kind: 'end', d: END_D, bg: lastImg ? lastImg.img : hero}); }
       const totalD = scenes.reduce((a, s) => a + s.d, 0);
-      // Get the first two clips ready at their chosen start
-      await Promise.all(pool.map((v, k) => prepClip(v, vids[k])));
+      // Wake up every clip before recording (so starting a 4K clip mid-reel doesn't freeze it)
+      for (let k = 0; k < pool.length; k++) {
+        msg.textContent = W(T.ready).replace('{n}', k + 1).replace('{t}', pool.length);
+        await warmClip(pool[k], vids[k]);
+      }
+      msg.textContent = W(T.making);
 
-      const g = cv.getContext('2d'); cv.width = SIZE[0]; cv.height = SIZE[1];
+      const g = cv.getContext('2d'); cv.width = OUT[0]; cv.height = OUT[1];
       drawFrame(g, data, scenes, 0, opt);
       const vstream = cv.captureStream(FPS), tracks = vstream.getVideoTracks();
       const aTracks = dest ? dest.stream.getAudioTracks() : [];
       let type = pickType(aTracks.length > 0), rec = null, withSound = aTracks.length > 0;
-      try { rec = new MediaRecorder(new MediaStream([...tracks, ...aTracks]), {mimeType: type, videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000}); }
-      catch (e) { withSound = false; type = pickType(false); rec = new MediaRecorder(new MediaStream(tracks), {mimeType: type, videoBitsPerSecond: 6000000}); }
+      try { rec = new MediaRecorder(new MediaStream([...tracks, ...aTracks]), {mimeType: type, videoBitsPerSecond: 16000000, audioBitsPerSecond: 160000}); }
+      catch (e) { withSound = false; type = pickType(false); rec = new MediaRecorder(new MediaStream(tracks), {mimeType: type, videoBitsPerSecond: 16000000}); }
       const chunks = []; rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
       const done = new Promise(r => rec.onstop = r);
       rec.start(250); const t0 = performance.now();
@@ -347,7 +361,7 @@
           let acc = 0, idx = 0; while (idx < scenes.length - 1 && t >= acc + scenes[idx].d) { acc += scenes[idx].d; idx++; }
           if (idx !== cur) {
             const prev = scenes[cur];
-            if (prev && prev.video) { prev.video.pause(); const nextVi = prev.vi + 2; if (vids[nextVi]) prepClip(prev.video, vids[nextVi]); }
+            if (prev && prev.video) { const pv0 = prev.video; pv0.pause(); setTimeout(() => { pv0.removeAttribute('src'); try { pv0.load(); } catch (e) {} }, 400); }
             cur = idx; const sc = scenes[cur];
             if (sc.video) { try { sc.video.play().catch(() => {}); } catch (e) {} }
           }
