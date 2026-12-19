@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arly Diaries Japan Companion</title>
+<meta name="claude:search" content="A mobile Japan trip companion app prototype for the Arly Diaries travel brand. Travelers browse a day-by-day 27-day Japan itinerary with map links, a booking hub for flights, stays, tickets and trains, use a Japanese learner translator that shows Japanese, hiragana, romaji and English, Spanish or Italian with suggested replies, track ticket-timing reminders, keep a souvenir shopping list and convert yen. Warm cream, muted green and blush design with serif headings, like a travel guide app.">
+<meta name="theme-color" content="#5d7254">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arly Diaries">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f1e8,#1b1713);--card:light-dark(#fffaf3,#26201b);--ink:light-dark(#2e251e,#f2e9dd);--soft:light-dark(#75655a,#bcae9f);--line:light-dark(#e5d9ca,#3b322a);--green:light-dark(#5d7254,#a3b996);--brown:light-dark(#6b4f3a,#d9bb9c);--blush:light-dark(#f0dbd2,#46312c);--accent:light-dark(#b0483f,#ec9287);--jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;line-height:1.08;margin:0}
+a{color:var(--green)}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px;background:var(--green);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.jp{font-family:var(--jp)}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.muted{color:var(--soft);font-size:14px}
+.sample{font-size:13px;color:var(--soft);margin:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scroll{overflow-x:auto;display:flex;gap:8px;padding-bottom:4px}
+.scroll button{flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--green);color:#fff}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:14px}
+.brand h1{font-size:30px;color:#fff}
+.brand small{display:block;font-size:13px;opacity:.9;font-family:var(--jp)}
+.langmenu{position:relative}
+.langbtn{display:flex;align-items:center;gap:10px;white-space:nowrap;min-height:44px;padding:0 14px;background:rgba(255,255,255,.18);color:#fff;border-radius:999px;font-size:15px}
+.langbtn .hb{font-size:18px;line-height:1}
+.langpanel{position:absolute;right:0;top:calc(100% + 8px);z-index:200;background:#fffaf3;color:#2e251e;border-radius:18px;box-shadow:0 16px 40px rgba(0,0,0,.22);padding:12px;width:min(290px,86vw)}
+.lp-h{font-size:12px;color:#75655a;margin:2px 6px 8px;line-height:1.4}
+.lang{display:grid;gap:4px}
+.lang button{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;background:transparent;color:#2e251e;border-radius:12px;font-size:16px;text-align:left}
+.lang button small{color:#75655a;font-size:12px}
+.lang button[aria-pressed=true]{background:var(--green);color:#fff}.lang button[aria-pressed=true] small{color:#e5eadf}
+</style>
+<header><div class="wrap">
+  <div class="brand"><h1>Arly Diaries</h1><small>Japan companion · アーリー・ダイアリーズ</small></div>
+  <div class="langmenu"><button class="langbtn" id="langBtn" aria-haspopup="true" aria-expanded="false" aria-controls="langPanel" aria-label="Change language"><span class="hb" aria-hidden="true">☰</span><span>🌐 <b id="langCur">EN</b></span></button>
+    <div class="langpanel" id="langPanel" hidden><div class="lp-h">Language · Idioma · Lingua · Langue · Sprache</div><div class="lang" role="group" aria-label="My language" id="langList"></div></div>
+  </div>
+</div>
+<div class="wrap viewsw" id="viewSwitch" hidden role="group" aria-label="Which view"><button data-view="me" aria-pressed="true">My view</button><button data-view="tester" aria-pressed="false">Tester view</button><span class="vsnote">Only you see this switch</span></div>
+</header>
+
+<style>
+.hero{background:var(--blush)}
+.hero svg{display:block;width:100%;height:clamp(170px,34vh,300px)}
+.hero .wrap{padding-block:18px 22px}
+.hero h2{font-size:clamp(32px,7vw,46px)}
+.days{margin-top:14px}
+.days button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.days button[aria-pressed=true]{background:var(--brown);color:var(--bg);border-color:var(--brown)}
+.stop{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;position:relative}
+.stop .t{font-weight:600;color:var(--accent);font-size:15px;padding-top:2px}
+.stop h3{font-size:24px}
+.shoplinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.shoplinks a{font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--green);text-decoration:none}
+.fbgo{display:inline-flex;margin-top:12px;min-height:40px;align-items:center;padding:0 16px;border-radius:999px;background:var(--green);color:#fff;font-weight:600;font-size:15px}
+.yentips{margin:0 0 6px 18px;padding:0}.yentips li{margin:6px 0}a.yen{display:block;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}a.yen b{display:block}a.yen small{color:var(--soft);font-size:14px}
+.follow .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--green);color:#fff;text-decoration:none;font-weight:600}
+.tip .arlytip{display:inline-block;font-size:12px;font-weight:600;color:var(--accent);background:var(--bg);border-radius:999px;padding:3px 10px;margin-bottom:6px}.tipjp{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}.tipjp button{margin-top:6px}
+.hira-l{font-family:var(--jp);font-size:14px;color:var(--muted);margin-top:2px}.rom-l{font-size:13px;font-style:italic;color:var(--green);margin-top:1px}.placelink{display:block;color:inherit;text-decoration:none}.pin{font-size:16px}.addr{display:block;color:inherit;text-decoration:none;border:1px solid var(--line,#e4d8cc);margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg2,#f3ece4);font-size:14px}.addr b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.stop .r{font-size:14px;color:var(--soft);font-family:var(--jp)}
+.go{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px}
+.near{margin-top:10px}
+.near a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-size:14px}
+.near a.map{background:var(--green);color:#fff;border-color:var(--green)}
+</style>
+<style>
+#fbStars button{font-size:22px;min-width:48px}.fbt{min-height:72px;margin:6px 0 10px}
+.home-hero{background:var(--blush)}
+.home-hero .wrap{padding-block:26px 24px}
+.home-hero h2{font-size:clamp(34px,8vw,50px)}
+.big{display:block;text-decoration:none;color:#fff;background:var(--green);border-radius:20px;padding:20px;margin:16px 0}
+.big h3{font-size:30px;color:#fff}
+.big p{margin:6px 0 0;opacity:.92}
+.big span{display:inline-flex;margin-top:12px;background:#fff;color:#3f4f38;border-radius:999px;padding:10px 18px;font-weight:600}
+.tpl{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0}
+.tpl b{font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;display:block}
+.tpl small{color:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.tiles a{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-decoration:none;color:var(--ink);font-weight:600;min-height:72px}
+.tiles a small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.chips button{background:var(--card);color:var(--ink);border:1px solid var(--line);min-height:40px;padding:0 14px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--brown);color:var(--bg);border-color:var(--brown)}
+.fl{display:block;font-weight:600;margin-top:6px}
+.fi{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);margin:6px 0 12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.warn{background:var(--blush);border-radius:14px;padding:12px 14px;margin:10px 0}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-size:34px;line-height:1}
+.bar{margin:8px 0}.bar i{display:block;height:10px;border-radius:6px;background:var(--green);margin-top:4px}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--green);text-decoration:none;font-weight:600}
+.viewsw{display:flex;align-items:center;gap:6px;padding-block:0 12px}.viewsw button{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:36px}.viewsw button[aria-pressed=true]{background:#fff;color:var(--green)}.vsnote{font-size:12px;opacity:.8;margin-left:auto}
+.mock{display:none;margin-top:10px}.mock.on{display:block}
+#previewBar:not([hidden]){display:flex}[hidden]{display:none!important}
+</style>
+<div id="previewBar" hidden style="position:sticky;top:0;z-index:50;background:var(--accent);color:#fff;padding:10px 16px;justify-content:space-between;align-items:center;gap:10px;font-weight:600"><span>👀 Previewing as a tester</span><button id="exitPreview" style="background:#fff;color:var(--accent);border:0;border-radius:999px;padding:6px 14px;font-weight:700">Back to my view</button></div>
+<main id="home" class="view" hidden>
+  <div class="home-hero"><div class="wrap">
+    <h2>Plan Japan the Arly Diaries way</h2>
+    <p class="muted" style="margin:8px 0 0">Start from one of Arly’s real trips, or let Arly AI build yours around how you like to travel.</p>
+  </div></div>
+  <div class="wrap">
+    <a class="tpl" href="#feedback" style="background:var(--blush);border-color:var(--blush)"><b>You’re a beta tester 💛</b><small>Try anything in the app, then tell Arly what you think. It takes 2 minutes.</small><small style="display:block;margin-top:6px;color:var(--ink)"><b>Thank you gift:</b> beta testers are among the first 100 people to get forever-free access to the app.</small><span class="fbgo">Give feedback →</span></a>
+    <a class="big" href="#build"><h3>Build my trip with Arly AI</h3><p>Answer a few questions. Get a day-by-day plan with stays, trains, book-ahead alerts and phrases.</p><span>Start planning →</span></a>
+    <h3 style="font-size:28px;margin-top:8px">Arly’s trips</h3>
+    <p class="muted">Tap one to open it. Copy it and make it yours.</p>
+    <div id="tpl"></div>
+    <div class="tiles">
+      <a href="#translate">Speak & learn<small>Japanese · hiragana · romaji</small></a>
+      <a href="#shop">Buy before you go home<small>The creator-loved list</small></a>
+      <a href="#alerts">Book-ahead alerts<small>Don’t miss sell-outs</small></a>
+      <a href="#more">Book & save<small>Flights, stays, tickets</small></a>
+    </div>
+    <h3 style="font-size:28px;margin-top:18px">Creators Arly recommends</h3>
+    <p class="muted">Follow them for more Japan tips before and during your trip.</p>
+    <div id="crList"></div>
+    <div class="card follow" id="followCard">
+      <h3 style="font-size:24px">Follow Arly Diaries</h3>
+      <p class="muted" style="margin:4px 0 12px">New Japan tips, itineraries and app updates are shared on social media first.</p>
+      <a class="btn" id="smartLink" href="https://t-sml.mtrbio.com/public/smartlink/arlydiaries" target="_blank" rel="noopener">All Arly Diaries links ↗</a>
+      <div class="row" id="socialRow" style="margin-top:10px"></div>
+    </div>
+    
+    <a class="tpl" id="creatorLink" hidden href="#creator" style="border-style:dashed"><b>Creator view</b><small>What Arly sees: sign-ups, sales, popular trips, feedback</small></a>
+    <button class="tpl" id="asTesterBtn" hidden style="border-style:dashed;text-align:left;width:100%"><b>👀 Preview as a tester</b><small>See the app exactly as your friends see it. Your trip stays private.</small></button>
+  </div>
+</main>
+
+<main id="build" class="view" hidden>
+  <div class="wrap">
+    <a class="back" href="#home">← Home</a>
+    <h2 style="font-size:38px">Build my trip</h2>
+    <p class="muted">Arly AI plans around your answers, using Arly’s favorite places first.</p>
+    <div class="card" id="bForm">
+      <div class="two">
+        <label><span class="fl">Start date</span><input class="fi" type="date" id="bStart" value="2027-04-05"></label>
+        <label><span class="fl">How many days</span><input class="fi" type="number" id="bDays" min="1" max="10" value="5" inputmode="numeric"></label>
+      </div>
+      <label><span class="fl">Arriving at</span>
+        <select class="fi" id="bAir"><option>Kansai Airport (KIX), Osaka</option><option>Haneda (HND), Tokyo</option><option>Narita (NRT), Tokyo</option><option>Already in Japan</option></select></label>
+      <label><span class="fl">Places on your mind (optional)</span><input class="fi" id="bPlaces" placeholder="e.g. Kyoto, Nara, Hakone"></label>
+      <span class="fl">What do you love?</span><div class="chips" data-group="int" data-multi="1"></div>
+      <span class="fl">Pace</span><div class="chips" data-group="pace"></div>
+      <span class="fl">Stay budget per night</span><div class="chips" data-group="budget"></div>
+      <span class="fl">Near my stay</span><div class="chips" data-group="near" data-multi="1"></div>
+      <span class="fl">Luggage</span><div class="chips" data-group="bag"></div>
+      <button id="bGo" disabled>Build my trip</button>
+      <p class="muted" id="bStatus">Connecting Arly AI…</p>
+    </div>
+    <div id="bOut"></div>
+  </div>
+</main>
+
+<main id="feedback" class="view" hidden>
+  <div class="wrap">
+    <a class="back" href="#home">← Home</a>
+    <h2 style="font-size:38px">Beta feedback</h2>
+    <p class="muted">Your answers go straight to Arly. You can come back and update them anytime.</p>
+    <div class="warn"><b>Thank you for testing 💛</b> As a beta tester, you’re among the first 100 people to get forever-free access to the app.</div>
+    <div class="warn" id="fbNoAcct"><span>No Claude account? No problem. Fill out the quick feedback form instead, or reply to Arly’s message with your answers.</span><br><a class="tpl" style="margin:10px 0 0;display:inline-block" href="https://docs.google.com/forms/d/e/1FAIpQLSey0qvnqD_BpfT5bzGfPP-HAzkPMulTYxaHRNbe59ly3oHJag/viewform" target="_blank" rel="noopener"><b>Open the feedback form ↗</b></a></div>
+    <div class="card" id="fbForm" hidden>
+      <span class="fl">How do you know Arly?</span>
+      <div class="chips" id="fbWho"></div>
+      <span class="fl">Overall, how helpful is the app for your Japan trip?</span>
+      <div class="chips" id="fbStars"></div>
+      <span class="fl">Which parts did you try?</span>
+      <div class="chips" id="fbParts"></div>
+      <label><span class="fl">What did you love?</span><textarea class="fbt" id="fbLove"></textarea></label>
+      <label><span class="fl">What was confusing or didn’t work?</span><textarea class="fbt" id="fbBroken"></textarea></label>
+      <label><span class="fl">What do you wish this app had?</span><textarea class="fbt" id="fbWish"></textarea></label>
+      <span class="fl" style="margin-top:10px">Would you pay $12.99 for a Trip Pass for your Japan trip?</span>
+      <div class="chips" id="fbPay"></div>
+      <label><span class="fl">When is your Japan trip? (optional)</span><input class="fi" id="fbWhen"></label>
+      <button id="fbSend">Send to Arly</button>
+      <p class="muted" id="fbStatus"></p>
+    </div>
+  </div>
+</main>
+
+<main id="creator" class="view" hidden>
+  <div class="wrap">
+    <a class="back" href="#home">← Home</a>
+    <h2 style="font-size:38px">Creator view</h2>
+    <p class="muted">What you see as the owner. Only you can open this.</p>
+    <p class="sample">Sample numbers, to show the layout. Real numbers arrive once the beta is live.</p>
+    <div class="kpi" id="kpi"></div>
+    <div class="card"><h3 style="font-size:24px">Most-copied itineraries</h3><div id="topTrips"></div></div>
+    <div class="card"><h3 style="font-size:24px">Booking-link clicks by partner</h3><div id="partners"></div></div>
+    <div class="card"><h3 style="font-size:24px">Beta feedback from testers</h3><p class="muted" id="fbSummary"></p><div id="inbox"></div></div>
+    <div class="card"><h3 style="font-size:24px">Actions</h3>
+      <div class="row"><button data-mock="m1">Publish a new itinerary</button><button class="ghost" data-mock="m2">Email the waitlist</button><button class="ghost" data-mock="m3">Edit alerts</button></div>
+      <div class="mock warn" id="m1">In the real app this opens your itinerary editor: add days and stops, paste Maps links, set alerts and a price, then publish to Arly’s trips.</div>
+      <div class="mock warn" id="m2">In the real app this drafts an update to everyone on the waitlist for you to review before sending.</div>
+      <div class="mock warn" id="m3">In the real app you add or edit book-ahead alerts once, and every traveler with that stop gets them.</div>
+    </div>
+  </div>
+</main>
+
+<main id="trips" class="view" hidden>
+  <div class="hero">
+    <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="400" height="220" fill="#f3dfd5"/>
+      <circle cx="300" cy="70" r="34" fill="#f8efe6"/>
+      <path d="M0 150 L70 95 L130 135 L200 70 L270 128 L330 92 L400 140 V220 H0Z" fill="#a9b79b"/>
+      <path d="M0 175 L90 135 L170 168 L250 128 L330 160 L400 140 V220 H0Z" fill="#7f9273"/>
+      <path d="M0 200 Q200 182 400 198 V220 H0Z" fill="#5d7254"/>
+      <g fill="#b0483f"><rect x="150" y="98" width="100" height="10" rx="3"/><rect x="158" y="114" width="84" height="7"/><rect x="166" y="104" width="9" height="96"/><rect x="225" y="104" width="9" height="96"/><rect x="196" y="108" width="8" height="13"/></g>
+      <rect x="144" y="92" width="112" height="7" rx="3" fill="#2e251e"/>
+    </svg>
+    <div class="wrap">
+      <details class="planbox" id="planBox"><summary><div class="pl-top"><div><div class="pl-k">You’re viewing</div><b id="planName"></b></div><span class="pl-btn"><span class="pl-o">See all itineraries ▾</span><span class="pl-x">Close ▴</span></span></div><div class="pl-hint">Tap to see Arly’s city guides for Osaka, Kyoto and Tokyo, plus short trips</div></summary><div id="tripPick" role="group" aria-label="Choose a trip"></div></details>
+      <div class="area" id="tripArea"></div>
+      <h2 id="tripTitle" class="bigday">Day 1</h2>
+      <p class="daytitle" id="tripName"></p>
+      <p class="muted" id="tripSub"></p>
+      <div class="scroll days" id="days" role="group" aria-label="Choose a day"></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <p class="sample" id="tripNote"></p>
+    <div class="keep card"><b>Keep it with you</b><p class="muted" style="margin:4px 0 10px">Copy your plan and paste it into Notes. It works offline, and you can print it or send it to your travel buddy.</p><div class="row"><button class="ghost" id="copyDay">📋 Copy this day</button><button class="ghost" id="copyAll">📋 Copy whole plan</button><button class="ghost" id="dlOffline" hidden>⬇️ Save offline copy</button></div><p class="muted" id="keepMsg" role="status" style="margin:8px 0 0"></p></div>
+    <div id="stops"></div>
+  </div>
+</main>
+
+<style>
+.modes button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.modes button[aria-pressed=true]{background:var(--brown);color:var(--bg);border-color:var(--brown)}
+textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);resize:vertical}
+.res .big{font-family:var(--jp);font-size:24px;line-height:1.4}
+.res .hira{font-family:var(--jp);font-size:20px;color:var(--green);margin-top:4px}
+.res .rom{font-style:italic;color:var(--brown)}
+.res .mean{margin-top:6px;font-weight:600}
+.reply{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.reply .big{font-size:19px}.reply .hira{font-size:16px}
+.spk{min-height:40px;padding:0 14px;font-size:14px}
+.phr{border-bottom:1px solid var(--line);padding:12px 0}
+.phr:last-child{border:0}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--blush);color:var(--ink);margin-bottom:4px}
+.file{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);cursor:pointer;font-weight:600}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+#status{min-height:22px}
+</style>
+<main id="translate" class="view" hidden>
+  <div class="wrap">
+    <h2 style="font-size:38px;margin-top:20px">Speak & learn</h2>
+    <p class="muted">Every answer shows Japanese, hiragana, romaji and your language, plus what to say back.</p>
+    <div class="card">
+      <div class="row modes" role="group" aria-label="Mode">
+        <button id="mHeard" aria-pressed="true">They said…</button>
+        <button id="mSay" aria-pressed="false">I want to say…</button>
+      </div>
+      <p class="muted" id="modeHint" style="margin:10px 0 8px">Tap Listen, let them speak, then tap Stop. Or type what they said.</p>
+      <button id="mic" class="bigmic" data-mic="tx">🎙 Listen to them</button>
+      <textarea id="tx" placeholder="例: 3番線です"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="go" disabled>Translate</button>
+        <label class="file" id="camWrap" hidden>📷 Scan menu or label<input type="file" id="ph" accept="image/*" capture="environment"></label>
+      </div>
+      <p class="muted" id="status">Connecting live translation…</p>
+      <p class="sample" id="micSoon">🎙 Coming in the final app: tap Listen and the app hears the speaker directly, on iPhone and Android, with no keyboard needed. In this prototype, use your keyboard’s microphone.</p>
+    </div>
+    <div id="out"></div>
+    <style>.bigmic{width:100%;min-height:56px;font-size:18px;margin-bottom:10px;background:var(--accent)}.bigmic[data-on="1"]{background:var(--brown)}.turn-me{border-left:4px solid var(--green)}.turn-them{border-left:4px solid var(--accent)}.sugbtn{min-height:40px;padding:0 14px;font-size:14px}</style>
+    <div class="card pron" id="pronCard"></div>
+    <h2 style="font-size:30px;margin-top:24px">Phrasebook</h2>
+    <p class="muted">Works anytime. Tap a scenario.</p>
+    <div class="scroll modes" id="scen" role="group" aria-label="Scenario"></div>
+    <div class="card" id="phrases"></div>
+    <div id="savedPhr"></div>
+    <div class="card" id="allergyCard"></div>
+    <h2 style="font-size:30px;margin-top:24px">Keep learning</h2>
+    <p class="muted">Classes, practice partners and teachers Arly recommends.</p>
+    <div id="learnList"></div>
+  </div>
+</main>
+
+<style>
+.al h3{font-size:22px}
+.al .when{color:var(--accent);font-weight:600;font-size:14px}
+.mine{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.mine input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)}
+</style>
+<main id="near" class="view" hidden><div class="wrap"></div></main>
+
+<main id="tips" class="view" hidden>
+  <div class="wrap">
+    <h2 style="font-size:38px;margin-top:20px">Tips for Japan</h2>
+    <p class="muted">Things to know before you go, including what Arly wishes she knew before her first trip. Being polite goes a long way in Japan.</p>
+    <div class="chips" id="tipCats" style="margin:12px 0"></div>
+    <div id="tipList"></div>
+  </div>
+</main>
+<main id="alerts" class="view" hidden>
+  <div class="wrap">
+    <h2 style="font-size:38px;margin-top:20px">Book-ahead alerts</h2>
+    <p class="muted">The things that sell out or need a reservation. Add one to your reminders and set the date you want to act.</p>
+    <div class="card"><h3 style="font-size:24px">My reminders</h3><div id="mine"></div><p class="sample">Saved on this phone. Push notifications come with the native app.</p></div>
+    <label class="card row" style="justify-content:space-between;cursor:pointer"><span><b id="genT">General book-ahead alerts</b><br><small class="muted" id="genD">Shinkansen luggage, Shibuya Sky, Obon week, gassho stays, Sagano train, Wi-Fi and luggage forwarding.</small></span><input type="checkbox" id="genOn" style="width:28px;height:28px;accent-color:var(--green);flex:none"></label>
+    <div id="alertList"></div>
+  </div>
+</main>
+
+<style>
+.item{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.item input{width:24px;height:24px;margin-top:3px;accent-color:var(--green);flex:none}
+.item.done .nm{text-decoration:line-through;color:var(--soft)}
+.cat{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;margin-top:8px}
+.add{display:flex;gap:8px;margin-top:12px}
+.add input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+</style>
+<main id="shop" class="view" hidden>
+  <div class="wrap">
+    <a class="back" href="#more">← Book & save</a>
+    <h2 style="font-size:38px">Buy before you go home</h2>
+    <p class="muted">The finds creators keep recommending, in one list. Tick them off as you shop.</p>
+    <p class="sample">Skincare picks saved from @mustvisitjapan’s “12 Japanese Skincare Products” post. Check current names and prices in store. Show the Japanese name to staff if you can’t find it.</p>
+    <div class="card" id="shopList"></div>
+  </div>
+</main>
+
+<style>
+.cv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.cv label{font-size:14px;color:var(--soft)}
+.cv input,.rate input{width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:22px;background:var(--bg)}
+.quick button{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.res-l a{display:block;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.res-l a b{color:var(--green)}
+.res-l a span{display:block;font-size:14px;color:var(--soft)}
+</style>
+<main id="more" class="view" hidden>
+  <div class="wrap">
+    <h2 style="font-size:38px;margin-top:20px">Book & save</h2><p class="muted">One tap to the best place to book each part of your trip.</p>
+    <div class="card">
+      <h3 style="font-size:24px;margin-bottom:10px">Yen converter</h3>
+      <div class="cv">
+        <div><label for="jpy">Japanese yen ¥</label><input id="jpy" inputmode="decimal" value="1000"></div>
+        <div><label for="usd">US dollars $</label><input id="usd" inputmode="decimal"></div>
+      </div>
+      <div class="scroll quick" style="margin-top:10px" id="quick"></div>
+      <div class="rate" style="margin-top:12px"><label class="muted" for="rate">Rate: ¥ per $1 (as of Dec 17, 2026; edit anytime)</label><input id="rate" inputmode="decimal" value="161.56"></div>
+      
+    </div>
+    <div class="card" id="yenCard">
+      <h3 style="font-size:24px">Getting yen: best rates</h3>
+      <p class="muted" style="margin:4px 0 10px">Checked Dec 17, 2026. Rates change daily, so compare a shop’s posted USD rate with the live rate on Wise or XE before you hand over cash.</p>
+      <div id="yenList"></div>
+    </div>
+    <a class="tpl" href="#shop"><b>Buy before you go home →</b><small>Skincare, snacks, tea and finds from the route</small></a>
+    <div class="card res-l"><h3 style="font-size:24px">Where to book</h3><div id="links"></div><p class="sample">Affiliate links get added at launch, with a clear disclosure.</p></div>
+    <a class="tpl" href="#feedback"><b>What do you wish this app had? →</b><small>Share your feedback with Arly</small></a>
+  </div>
+  </div>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;font-size:11px;text-align:center;line-height:1.1;text-decoration:none;color:var(--soft);border-radius:12px}
+nav a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav a[aria-current=page]{color:var(--green);font-weight:600;background:var(--bg)}
+</style>
+<div id="toast" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--brown);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;z-index:5"></div>
+<nav aria-label="Sections">
+  <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/></svg>Home</a>
+  <a href="#trips"><svg viewBox="0 0 24 24"><path d="M4 7h16M6 7v13M18 7v13M3 4h18"/></svg>Trip</a>
+  <a href="#translate"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 8-7 9M13 21l4-9 4 9M14.5 18h5"/></svg>Speak</a>
+  <a href="#near"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.7-6-11a6 6 0 0112 0c0 5.3-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Near me</a>
+  <a href="#tips"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0012 3z"/></svg>Tips</a>
+  <a href="#alerts"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg>Alerts</a>
+  <a href="#more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 9h4.5a1.5 1.5 0 010 3H10a1.5 1.5 0 000 3H15M12 7v2M12 15v2"/></svg>Book</a>
+</nav>
+
+<style>
+.planbox{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 0 14px;overflow:hidden}
+.planbox summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer}
+.planbox summary::-webkit-details-marker{display:none}
+.planbox .pl-k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.planbox summary b{flex:1}
+.planbox .pl-c{font-size:14px;color:var(--brown);font-weight:600}
+.planbox[open] .pl-c{opacity:.5}
+.planbox.solo .pl-c{display:none}
+#tripPick{padding:0 14px 12px}
+.pgrp{margin-top:10px}.pgrp>small{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+.pgrp .opts{display:flex;flex-wrap:wrap;gap:8px}
+.pgrp button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-size:15px}
+.pgrp button[aria-pressed=true]{background:var(--brown);color:var(--bg);border-color:var(--brown)}
+.area{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--red,#b0483f);font-weight:700}
+.bigday{font-size:44px!important;line-height:1;margin:4px 0 4px!important}
+.daytitle{font-size:20px;margin:0 0 4px;font-weight:600}
+#days button{display:flex;flex-direction:column;align-items:center;line-height:1.15;padding:8px 14px}
+#days button small{font-size:11px;opacity:.75;white-space:nowrap}
+.tplgrp{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.planbox{padding:12px 14px}
+.planbox>.pl-k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.planbox.solo{display:none}
+#tripPick{padding:0}
+.pmain{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+.pmain .full{display:block;width:100%;text-align:left;border-radius:14px;padding:10px 14px}
+.pmain .full small,.pcity small{display:block;font-size:12px;opacity:.75;font-weight:400}
+.pcity{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pcity button{border-radius:14px;padding:10px 6px;text-align:center}
+.pmain button,.pmore button{background:var(--bg);color:var(--ink);border:1px solid var(--line);font:inherit;font-size:15px;font-weight:600}
+.pmain button[aria-pressed=true],.pmore button[aria-pressed=true]{background:var(--brown);color:var(--bg);border-color:var(--brown)}
+.pgk{font-size:12px;color:var(--muted);margin:6px 0 -2px}
+.pmore{margin-top:10px}.pmore summary{font-size:14px;color:var(--brown);font-weight:600;cursor:pointer}
+.pmore .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pmore button{border-radius:999px;padding:8px 14px;font-weight:400}
+.planbox summary{list-style:none;cursor:pointer;display:block}
+.planbox summary::-webkit-details-marker{display:none}
+.pl-top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.pl-top b{font-size:17px}
+.pl-btn{background:var(--brown);color:var(--bg);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;white-space:nowrap}
+.pl-x{display:none}.planbox[open] .pl-o{display:none}.planbox[open] .pl-x{display:inline}
+.planbox[open] .pl-btn{background:var(--bg);color:var(--brown);border:1px solid var(--line)}
+.pl-hint{font-size:13px;color:var(--muted);margin-top:6px}.planbox[open] .pl-hint{display:none}
+.planbox[open] #tripPick{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+</style>
+<script src="config.js"></script>
+<script src="web-shim.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="i18n.js"></script>
+<script src="i18n-more.js"></script>
+<script src="helpers.js"></script>
+<script src="near.js"></script>
+<script src="general.js"></script>
+<script src="tips.js"></script>
+<script src="yen.js"></script>
+<script src="guides.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LI=()=>({es:0,it:1,pt:2,fr:3,de:4}[document.documentElement.dataset.lang]??-1);
+const tr=en=>{const i=LI();return i<0?en:((I18N[en]||[])[i]??en)};
+let CT={},CQ=new Set(),CTimer=null,booted=false,db=null,usr=null,isOwner=false,myId=null,FB={stars:0,parts:[],pay:'',who:''};
+const tc=en=>{if(!en||LI()<0)return en;if(CT[en])return CT[en];CQ.add(en);clearTimeout(CTimer);CTimer=setTimeout(flushCT,250);return en};
+const store={get(k,d){try{const v=localStorage.getItem('ad-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ad-'+k,JSON.stringify(v))}catch(e){}}};
+const maps=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+const LANG={en:'English',es:'Spanish',it:'Italian',pt:'Brazilian Portuguese',fr:'French',de:'German'};const LANGS=[['en','English','EN'],['es','Español','ES'],['it','Italiano','IT'],['pt','Português (Brasil)','PT'],['fr','Français','FR'],['de','Deutsch','DE']];
+
+const P=[
+ {s:'Train',j:'この電車は京都に行きますか。',h:'このでんしゃは きょうとに いきますか。',r:'Kono densha wa Kyōto ni ikimasu ka?',en:'Does this train go to Kyoto?',es:'¿Este tren va a Kioto?',it:'Questo treno va a Kyoto?'},
+ {s:'Train',j:'京都行きは何番線ですか。',h:'きょうとゆきは なんばんせんですか。',r:'Kyōto-yuki wa nan-bansen desu ka?',en:'Which platform is the train to Kyoto?',es:'¿De qué andén sale el tren a Kioto?',it:'Da quale binario parte il treno per Kyoto?'},
+ {s:'Train',they:1,j:'3番線です。',h:'さんばんせんです。',r:'San-bansen desu.',en:'It’s platform 3.',es:'Es el andén 3.',it:'È il binario 3.'},
+ {s:'Train',they:1,j:'次の電車です。',h:'つぎの でんしゃです。',r:'Tsugi no densha desu.',en:'It’s the next train.',es:'Es el próximo tren.',it:'È il prossimo treno.'},
+ {s:'Train',they:1,j:'乗り換えが必要です。',h:'のりかえが ひつようです。',r:'Norikae ga hitsuyō desu.',en:'You need to transfer.',es:'Tiene que hacer transbordo.',it:'Deve cambiare treno.'},
+ {s:'Food',j:'一人です。',h:'ひとりです。',r:'Hitori desu.',en:'Just one person.',es:'Solo una persona.',it:'Una persona sola.'},
+ {s:'Food',j:'おすすめは何ですか。',h:'おすすめは なんですか。',r:'Osusume wa nan desu ka?',en:'What do you recommend?',es:'¿Qué me recomienda?',it:'Cosa mi consiglia?'},
+ {s:'Food',j:'これをください。',h:'これを ください。',r:'Kore o kudasai.',en:'This one, please.',es:'Esto, por favor.',it:'Questo, per favore.'},
+ {s:'Food',j:'お会計をお願いします。',h:'おかいけいを おねがいします。',r:'Okaikei o onegaishimasu.',en:'The check, please.',es:'La cuenta, por favor.',it:'Il conto, per favore.'},
+ {s:'Food',they:1,j:'現金のみです。',h:'げんきんのみです。',r:'Genkin nomi desu.',en:'Cash only.',es:'Solo efectivo.',it:'Solo contanti.'},
+ {s:'Food',they:1,j:'少々お待ちください。',h:'しょうしょう おまちください。',r:'Shōshō omachi kudasai.',en:'One moment, please.',es:'Un momento, por favor.',it:'Un momento, per favore.'},
+ {s:'Shopping',j:'免税できますか。',h:'めんぜい できますか。',r:'Menzei dekimasu ka?',en:'Can I buy this tax-free?',es:'¿Puedo comprarlo libre de impuestos?',it:'Posso acquistarlo esentasse?'},
+ {s:'Shopping',j:'袋はいりません。',h:'ふくろは いりません。',r:'Fukuro wa irimasen.',en:'I don’t need a bag.',es:'No necesito bolsa.',it:'Non mi serve la busta.'},
+ {s:'Shopping',they:1,j:'袋はご利用ですか。',h:'ふくろは ごりようですか。',r:'Fukuro wa goriyō desu ka?',en:'Would you like a bag?',es:'¿Necesita bolsa?',it:'Le serve una busta?'},
+ {s:'Help',j:'すみません、駅はどこですか。',h:'すみません、えきは どこですか。',r:'Sumimasen, eki wa doko desu ka?',en:'Excuse me, where is the station?',es:'Disculpe, ¿dónde está la estación?',it:'Mi scusi, dov’è la stazione?'},
+ {s:'Help',j:'英語を話せますか。',h:'えいごを はなせますか。',r:'Eigo o hanasemasu ka?',en:'Do you speak English?',es:'¿Habla inglés?',it:'Parla inglese?'},
+ {s:'Help',they:1,j:'まっすぐ行って、右です。',h:'まっすぐ いって、みぎです。',r:'Massugu itte, migi desu.',en:'Go straight, then it’s on the right.',es:'Siga derecho y está a la derecha.',it:'Vada dritto, poi è a destra.'},
+ {s:'Bus',they:1,j:'次は、相倉口です。',h:'つぎは、あいのくらぐちです。',r:'Tsugi wa, Ainokura-guchi desu.',en:'Next stop: Ainokura-guchi.',es:'Próxima parada: Ainokura-guchi.',it:'Prossima fermata: Ainokura-guchi.'},
+ {s:'Bus',j:'このバスは白川郷に行きますか。',h:'このばすは しらかわごうに いきますか。',r:'Kono basu wa Shirakawa-gō ni ikimasu ka?',en:'Does this bus go to Shirakawa-go?',es:'¿Este autobús va a Shirakawa-go?',it:'Questo autobus va a Shirakawa-go?'},
+ {s:'Bus',j:'降ります。',h:'おります。',r:'Orimasu.',en:'I’m getting off.',es:'Me bajo aquí.',it:'Scendo.'},
+ {s:'Hotel',j:'クレジットカードで払えますか。',h:'くれじっとかーどで はらえますか。',r:'Kurejitto kādo de haraemasu ka?',en:'Can I pay by credit card?',es:'¿Puedo pagar con tarjeta de crédito?',it:'Posso pagare con carta di credito?'},
+ {s:'Hotel',j:'川が見える部屋はありますか。',h:'かわが みえる へやは ありますか。',r:'Kawa ga mieru heya wa arimasu ka?',en:'Do you have a room with a river view?',es:'¿Tiene una habitación con vista al río?',it:'Avete una camera con vista sul fiume?'},
+ {s:'Hotel',j:'この荷物を宅急便で送りたいです。',h:'このにもつを たっきゅうびんで おくりたいです。',r:'Kono nimotsu o takkyūbin de okuritai desu.',en:'I’d like to send this bag by takkyubin.',es:'Quiero enviar esta maleta por takkyubin.',it:'Vorrei spedire questa valigia con il takkyubin.'},
+ {s:'Hotel',j:'ヤマトの営業所止めでお願いします。',h:'やまとの えいぎょうしょどめで おねがいします。',r:'Yamato no eigyōsho-dome de onegaishimasu.',en:'Please hold it at the Yamato office for pickup.',es:'Por favor, que lo guarden en la oficina de Yamato para recogerlo.',it:'Per favore, lo tenga in deposito all’ufficio Yamato per il ritiro.'},
+ {s:'Hotel',j:'チェックインをお願いします。',h:'ちぇっくいんを おねがいします。',r:'Chekkuin o onegaishimasu.',en:'I’d like to check in, please.',es:'Quisiera hacer el check-in, por favor.',it:'Vorrei fare il check-in, per favore.'},
+ {s:'Hotel',j:'荷物を預けられますか。',h:'にもつを あずけられますか。',r:'Nimotsu o azukeraremasu ka?',en:'Can I leave my luggage here?',es:'¿Puedo dejar mi equipaje aquí?',it:'Posso lasciare qui i bagagli?'}
+];
+
+const GEN_ALERTS=[
+ {id:'g-shinkansen',title:'Shinkansen seats + big-luggage space',when:'Book as soon as your dates are set',why:'On the Tokaido and Sanyo lines, suitcases between 160 and 250 cm in total dimensions need a seat reserved with oversized-baggage space.',link:'https://smart-ex.jp/en/'},
+ {id:'g-shibuya',title:'Shibuya Sky at sunset',when:'Book the day sales open for your date',why:'Sunset time slots sell out first. Check the official site for when your date goes on sale.',link:'https://www.shibuya-scramble-square.com/sky/'},
+ {id:'g-obon',title:'Traveling in mid-August (Obon)?',when:'Book flights and trains early',why:'Obon week is one of Japan’s busiest travel periods. Domestic flights and trains fill up and prices rise.',link:'https://www.google.com/travel/flights'},
+ {id:'g-gassho',title:'Gassho village stays and buses',when:'Book months ahead for summer and autumn',why:'Small farmhouse inns in Shirakawa-go and Ainokura fill early, and many highway buses need a reservation.',link:'https://www.nouhibus.co.jp/english/'},
+ {id:'g-sagano',title:'Sagano Romantic Train (Kyoto)',when:'As soon as sales open',why:'Seats sell out in busy seasons. Sales usually open about a month ahead; confirm on the official site.',link:'https://www.sagano-kanko.co.jp/en/'},
+ {id:'g-wifi',title:'Pocket Wi-Fi or eSIM',when:'1–2 weeks before your flight',why:'Reserve for airport pickup, and check where you can return it if you fly home from a different airport.',link:'https://www.klook.com/'},
+ {id:'g-takkyubin',title:'Luggage forwarding (takkyubin)',when:'The day before you change cities',why:'Ship your suitcase hotel to hotel and ride light. Your front desk usually helps fill out the form.',link:'https://www.global-yamato.com/en/hands-free-travel/'}
+];
+let ALERTS=[],TRIP=[];
+const SHOP=[
+ {c:'Skincare · Cleansers',n:'DHC Deep Cleansing Oil',j:'DHC 薬用ディープクレンジングオイル',h:'でぃーえいちしー やくよう でぃーぷくれんじんぐおいる',w:'Olive-oil cleanser that melts makeup; massage on dry skin, then rinse. Drugstores, Don Quijote'},
+ {c:'Skincare · Cleansers',n:'Softymo cleansing oil (Kosé Cosmeport)',j:'ソフティモ クレンジングオイル',h:'そふてぃも くれんじんぐおいる',w:'Budget makeup remover in big pump bottles or refills. Drugstores'},
+ {c:'Skincare · Cleansers',n:'Senka Perfect Whip',j:'専科 パーフェクトホイップ',h:'せんか ぱーふぇくとほいっぷ',w:'Foaming face wash with a thick lather. Drugstores, konbini'},
+ {c:'Skincare · Toners & Moisturizers',n:'Hada Labo Gokujyun Premium lotion',j:'肌ラボ 極潤プレミアム ヒアルロン液',h:'はだらぼ ごくじゅんぷれみあむ ひあるろんえき',w:'Hyaluronic acid lotion, the watery step after cleansing. Drugstores, Don Quijote'},
+ {c:'Skincare · Toners & Moisturizers',n:'Naturie Hatomugi Skin Conditioning Milk',j:'ナチュリエ ハトムギ浸透乳液',h:'なちゅりえ はとむぎしんとうにゅうえき',w:'Light, big-bottle moisturizer people use on face and body. Drugstores'},
+ {c:'Skincare · Toners & Moisturizers',n:'Minon lotion',j:'ミノン 化粧水',h:'みのん けしょうすい',w:'Line made for sensitive skin; patch test first. Drugstores'},
+ {c:'Skincare · Toners & Moisturizers',n:'Kikumasamune sake lotion',j:'菊正宗 日本酒の化粧水',h:'きくまさむね にほんしゅの けしょうすい',w:'Made by a sake brewery. Big, heavy bottle, so plan luggage (or ship it with takkyubin). Drugstores'},
+ {c:'Skincare · Toners & Moisturizers',n:'Curél Intensive Moisture Cream',j:'キュレル 潤浸保湿フェイスクリーム',h:'きゅれる じゅんしんほしつ ふぇいすくりーむ',w:'Ceramide cream for dry, sensitive skin; use after lotion. Drugstores'},
+ {c:'Skincare · Treatments & Masks',n:'Melano CC vitamin C essence',j:'メラノCC 薬用しみ集中対策美容液',h:'めらのしーしー やくよう しみしゅうちゅうたいさく びようえき',w:'Vitamin C serum; start slowly and wear sunscreen by day. Drugstores'},
+ {c:'Skincare · Treatments & Masks',n:'LuLuLun sheet masks',j:'ルルルン',h:'るるるん',w:'Daily-use masks in multi-packs; follow the time on the pack. Drugstores, Loft, Plaza'},
+ {c:'Skincare · Treatments & Masks',a:1,n:'LANEIGE Water Sleeping Mask',j:'ラネージュ ウォーター スリーピングマスク',h:'らねーじゅ うぉーたー すりーぴんぐますく',w:'Korean overnight gel mask, also sold in Japan. Use as the last step at night. Loft, Plaza, @cosme STORE'},
+ {c:'Skincare · Treatments & Masks',a:1,n:'LANEIGE Bouncy & Firm Sleeping Mask',j:'ラネージュ バウンシー＆ファーム スリーピングマスク',h:'らねーじゅ ばうんしー あんど ふぁーむ すりーぴんぐますく',w:'Pink overnight mask for a plumper, glowy look. Check Loft or Plaza; compare online first.'},
+ {c:'Sun Protection',a:1,n:'Bioré UV Aqua Rich Watery Essence',j:'ビオレUV アクアリッチ',h:'びおれゆーぶい あくありっち',w:'Arly bought this in Japan and still reorders it online from Japanese Taste. Light water-based sunscreen; reapply after sweating. Drugstores, konbini'},
+ {c:'Sun Protection',n:'ANESSA Perfect UV (Shiseido)',j:'アネッサ パーフェクトUV',h:'あねっさ ぱーふぇくとゆーぶい',w:'Sunscreen built for long outdoor days; check the version on the box. Drugstores, department stores'},
+ {c:'Makeup',a:1,n:'Keana Pate Shokunin Essence BB Powder',j:'毛穴パテ職人 エッセンスBBパウダー',h:'けあなぱてしょくにん えっせんす びーびーぱうだー',w:'Pressed powder that softens the look of pores. Drugstores, Don Quijote'},
+ {c:'Hair Care',a:1,n:'&honey Deep Moist Hair Oil 3.0',j:'アンドハニー ディープモイスト ヘアオイル3.0',h:'あんどはにー でぃーぷもいすと へあおいる',w:'Honey-and-argan oil for dry hair; smooth it onto damp ends. Drugstores, Loft, Don Quijote'},
+ {c:'Hair Care',n:'Fino Premium Touch hair mask',j:'フィーノ プレミアムタッチ 浸透美容液ヘアマスク',h:'ふぃーの ぷれみあむたっち しんとうびようえき へあますく',w:'Rich weekly hair mask in a jar. Drugstores, Don Quijote'},
+ {c:'Body & Foot Care',a:1,n:'Kobayashi Nameraka Kakato heel stick',j:'小林製薬 なめらかかと スティック',h:'こばやしせいやく なめらかかと すてぃっく',w:'Twist-up balm for dry heels; apply after a bath. Drugstores'},
+ {c:'Body & Foot Care',a:1,n:'Tabibijin Kakato Tsurutsuru heel cream',j:'旅美人 かかとつるつるクリーム',h:'たびびじん かかと つるつるくりーむ',w:'Urea and marine-collagen cream for rough heels; fragrance-free. Drugstores, Don Quijote'},
+ {c:'Oral Care',a:1,n:'Sunstar G·U·M Dental Paste, Herb Mint',j:'サンスター G・U・M デンタルペースト ハーブミント',h:'さんすたー がむ でんたるぺーすと はーぶみんと',w:'Medicated gum-care toothpaste with 1450 ppm fluoride. Drugstores, supermarkets'},
+ {c:'Health & Pharmacy',a:1,n:'Harry Ace Premium α cold medicine (S Select)',j:'ハリーエースプレミアムα 総合感冒薬',h:'はりーえーすぷれみあむ あるふぁ そうごうかんぼうやく',w:'What Arly used when she caught a cold in Japan: an all-in-one cold medicine for sore throat, fever, cough, runny nose, sneezing, headache and body aches. Box dose: adults 15 and up, 3 tablets, up to 3 times a day, within 30 minutes after a meal; not for children under 15. It can make you drowsy, so don’t drive, and don’t combine it with other cold or pain medicines. It contains ibuprofen, a codeine-type cough ingredient and an ephedrine-type decongestant, so ask the pharmacist first if you take other medicines, are pregnant or breastfeeding, or have asthma, high blood pressure, or heart, liver or kidney problems. Codeine-type ingredients are controlled in the US, so don’t pack leftovers home without checking US Customs rules. Sold over the counter at drugstores, no prescription needed.'},
+ {c:'Health & Pharmacy',a:1,n:'Heparinoid moisturizing spray',j:'ヘパリン類似物質 外用スプレー',h:'へぱりんるいじぶっしつ がいよう すぷれー',w:'Medicated moisturizer for very dry skin. Arly’s bottle is a pharmacy-label version; drugstores sell over-the-counter ones (look for ヘパリン類似物質). Ask the pharmacist first, especially if you take blood thinners or have a bleeding condition.'},
+ {c:'Teas & Matcha',a:1,n:'Marukyu Koyamaen Aoarashi matcha',j:'丸久小山園 抹茶 青嵐',h:'まるきゅうこやまえん まっちゃ あおあらし',w:'Everyday Uji matcha from a historic tea house; great for lattes. Kyoto tea shops, department stores'},
+ {c:'Teas & Matcha',a:1,n:'Uji Matcha Kyō no Hana',j:'宇治抹茶 京の華',h:'うじまっちゃ きょうのはな',w:'Uji matcha in a gold tin. Tea shops in Uji and Kyoto'},
+ {c:'Teas & Matcha',a:1,n:'Wazuka sencha',j:'和束 煎茶',h:'わづか せんちゃ',w:'Green tea from Wazuka, Kyoto’s tea village. Wazuka tea shops, Uji'},
+ {c:'Teas & Matcha',a:1,n:'Wazuka hōjicha tea bags',j:'和束茶 ほうじ茶ティーバッグ',h:'わづかちゃ ほうじちゃ てぃーばっぐ',w:'Roasted, low-caffeine tea in easy tea bags. Tea shops in Wazuka and Uji'},
+ {c:'Snacks & Sweets',a:1,n:'Meiji Matcha Chocolate',j:'明治 抹茶チョコレート',h:'めいじ まっちゃ ちょこれーと',w:'Bite-size matcha chocolate blocks. Supermarkets, convenience stores'},
+ {c:'Snacks & Sweets',n:'Regional Kit Kat flavors',w:'Station gift shops, Don Quijote'},
+ {c:'Snacks & Sweets',n:'Royce’ chocolate (Hokkaido)',w:'Hokkaido shops, airports'},
+ {c:'Snacks & Sweets',n:'Jaga Pokkuru potato snacks',w:'Hokkaido souvenir shops'},
+ {c:'Pantry & Gifts',a:1,n:'Ume ochazuke (plum rice-tea seasoning)',j:'梅茶漬け',h:'うめちゃづけ',w:'Sprinkle on rice and pour hot green tea over it. Often sold gift-wrapped in pretty fabric, a lovely souvenir. Kyoto souvenir shops'},
+ {c:'Regional Finds',n:'Tatsuno usukuchi soy sauce',w:'Tatsuno old town shops'},
+ {c:'Regional Finds',n:'Gokayama washi paper',w:'Ainokura and Gokayama shops'}
+];
+
+const BOOK=[
+ ['Flights',[['Google Flights','Compare fares and set price alerts','https://www.google.com/travel/flights'],['Skyscanner','Find the cheapest dates','https://www.skyscanner.com/'],['Kayak','Fare search and price forecasts','https://www.kayak.com/flights']]],
+ ['Stays',[['Booking.com','Hotels and ryokan','https://www.booking.com/'],['Agoda','Often low prices in Japan','https://www.agoda.com/'],['Airbnb','Homes and countryside stays','https://www.airbnb.com/'],['Rakuten Travel','Japan’s big hotel site, many small inns','https://travel.rakuten.com/']]],
+ ['Tickets & tours',[['Klook','Attractions, passes, deals, airport buses','https://www.klook.com/'],['GetYourGuide','Tours and experiences','https://www.getyourguide.com/'],['KKday','Asia tours and tickets','https://www.kkday.com/en/']]],
+ ['Trains & buses',[['Japan Travel by NAVITIME','Routes and timetables for visitors','https://japantravel.navitime.com/en/'],['smart EX','Tokaido & Sanyo Shinkansen seats','https://smart-ex.jp/en/'],['JR-West Online','Kansai trains and passes','https://www.westjr.co.jp/global/en/'],['Japan Bus Online','Highway and night buses','https://japanbusonline.com/en']]],
+ ['Car rental',[['Rentalcars.com','Compare rental companies','https://www.rentalcars.com/'],['Klook car rental','Japan rentals in English','https://www.klook.com/car-rentals/']]],
+ ['Luggage',[['ecbo cloak','Book storage near you','https://cloak.ecbo.io/en'],['Yamato hands-free travel','Forward bags hotel to hotel','https://www.global-yamato.com/en/hands-free-travel/']]],
+ ['Wi-Fi & eSIM',[['Klook Wi-Fi & eSIM','Airport pickup or instant eSIM','https://www.klook.com/'],['Airalo','Prepaid eSIMs','https://www.airalo.com/']]],
+ ['Food',[['Tabelog','Restaurant ratings','https://tabelog.com/en/'],['TableCheck','Restaurant reservations','https://www.tablecheck.com/en/japan']]],
+ ['Money & arrival',[['Wise','Pay friends back, convert currency','https://wise.com/'],['Visit Japan Web','Official arrival and customs forms','https://www.vjw.digital.go.jp/']]]
+];
+const S={tab:'home',trip:'japan27',day:0,lang:store.get('lang','en'),mode:'heard',scen:'Train'};window.S=S;window.esc=esc;window.getTrip=(...a)=>getTrip(...a);
+let sample=null,tts=null,dict=null;
+
+let STATIC=null,PHS=null;
+function collectStatic(){STATIC=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('script,style,svg,option')?NodeFilter.FILTER_REJECT:(n.nodeValue.trim()&&I18N[n.nodeValue.trim()]?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT)});let n;while(n=w.nextNode())STATIC.push([n,n.nodeValue,n.nodeValue.trim()]);PHS=[...document.querySelectorAll('[placeholder]')].filter(e=>PH[e.placeholder]).map(e=>[e,e.placeholder])}
+function applyStatic(){const i=LI();STATIC.forEach(([n,raw,en])=>{n.nodeValue=i<0?raw:raw.replace(en,(I18N[en]||[])[i]??en)});PHS.forEach(([e,en])=>{e.placeholder=i<0?en:(PH[en][i]??en)});document.documentElement.lang=S.lang}
+async function flushCT(){
+ const lang=S.lang;if(!sample||lang==='en'||!CQ.size)return;
+ const list=[...CQ].slice(0,60);CQ=new Set([...CQ].slice(60));
+ const toast=$('toast');toast.textContent=tr('Translating this page…');toast.hidden=false;
+ try{const out=await sample.json(`Translate each string in this JSON array from English into ${LANG[lang]} for a Japan travel app. Keep a warm, natural tone. Do not translate proper names of places, brands, products, Japanese text, URLs, prices or times. Return ONLY a JSON array of the same length, in the same order.\n${JSON.stringify(list)}`,{modelTier:'quick'});
+  if(Array.isArray(out)&&out.length===list.length){const all=store.get('ct-'+lang,{});list.forEach((en,k)=>{if(typeof out[k]==='string')all[en]=out[k]});store.set('ct-'+lang,all);if(S.lang===lang){CT=all;rerender()}}
+ }catch(e){}
+ toast.hidden=true;if(CQ.size)flushCT();
+}
+
+let PREVIEW=null;
+const myMode=()=>isOwner&&!PREVIEW&&TRIP.length>0;
+function setPreview(on){
+ if(on&&!PREVIEW){PREVIEW={TRIP,ALERTS,isOwner,trip:S.trip,day:S.day};TRIP=[];ALERTS=[];isOwner=false;S.trip='japan27';S.day=0;}
+ else if(!on&&PREVIEW){({TRIP,ALERTS,isOwner}=PREVIEW);S.trip=PREVIEW.trip;S.day=PREVIEW.day;PREVIEW=null;}
+ $('previewBar').hidden=!PREVIEW;document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.view==='tester')===!!PREVIEW));$('creatorLink').hidden=!isOwner;$('asTesterBtn').hidden=!isOwner;
+ rerender();if(location.hash==='#creator'&&!isOwner)location.hash='#home';window.scrollTo(0,0);
+}
+function rerender(){renderHelpers();if(S.tab==='near')renderNear();renderConvo();renderFB();renderTrips();renderPhrases();renderAlerts();renderTips();renderSocials();renderYen();renderShop();renderMore();renderHome();renderChips();setMode(S.mode);if(S.tab==='creator')renderCreator();const a=store.get('aiTrip',null);if(a&&$('bOut').innerHTML)showPlan(a,true)}
+function setLang(l){S.lang=l;document.documentElement.dataset.lang=l;store.set('lang',l);CT=store.get('ct-'+l,{});document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));{const c=LANGS.find(x=>x[0]===l);$('langCur').textContent=c?c[2]:'EN';$('langPanel').hidden=true;$('langBtn').setAttribute('aria-expanded','false')}if(!booted)return;applyStatic();rerender();
+ const st=$('status');if(st&&sample&&/^(Ready|Listo|Pronto)/.test(st.textContent))st.textContent=tr('Ready. Tap Translate.');const bs=$('bStatus');if(bs&&sample)bs.textContent=tr('Ready.')}
+
+const NAVMAP={near:'near',home:'home',build:'home',creator:'home',feedback:'home',trips:'trips',translate:'translate',alerts:'alerts',tips:'tips',more:'more',shop:'more'};
+function route(){const h=location.hash.slice(1);S.tab=h in NAVMAP?h:'home';if(S.tab==='creator'&&!isOwner)S.tab='home';document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!==S.tab);document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+NAVMAP[S.tab])a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(S.tab==='creator')renderCreator();if(S.tab==='trips')renderTrips();if(S.tab==='near')renderNear();window.scrollTo(0,0)}
+
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dt=iso=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d)};
+const LOC=()=>({es:'es-ES',it:'it-IT',pt:'pt-BR',fr:'fr-FR',de:'de-DE'}[S.lang]||'en-US');const lab=iso=>dt(iso).toLocaleDateString(LOC(),{weekday:'short',month:'short',day:'numeric'});const md=iso=>dt(iso).toLocaleDateString(LOC(),{month:'short',day:'numeric'});
+const TPL=[
+ {id:'japan27',name:'Japan in 27 days',grp:'full',desc:'Osaka, Himeji, Kobe, Nara, Kyoto, Ōhara, Kibune, Shirakawa-go and the gassho villages, Takayama, Tokyo and Kamakura, in the order that saves the most travel time',gen:1},
+ {id:'osaka2',name:'Osaka · 2 days',grp:'city',desc:'Arly’s first-trip guide: Osaka Castle, Nakanoshima, Dotonbori, Hozenji, Sumiyoshi Taisha, Namba shrines, Abeno Harukas sunset',city:'osaka'},
+ {id:'kyoto4',name:'Kyoto · 4 days',grp:'city',desc:'Arly’s first-trip guide: Fushimi Inari at 6 AM, Higashiyama & Gion, Arashiyama, Kibune, Nishiki Market, Kinkaku-ji',city:'kyoto'},
+ {id:'tokyo6',name:'Tokyo · 6 days',grp:'city',desc:'Arly’s first-trip guide: Shinjuku, Asakusa at dawn, Skytree, Ueno, Tokyo Tower, Akihabara or Kamakura, Mt. Fuji, Narita bus',city:'tokyo'},
+ {id:'mine',name:'Solo Japan · 27 days',desc:'Arly’s summer 2027 route: Osaka, Tatsuno, Ainokura, Shirakawa-go, Ōhara, Kibune, Kobe, Hokkaido, Tokyo, Kamakura',dated:1,mine:1},
+ {id:'kyoto',name:'One perfect day in Kyoto',desc:'Kiyomizu-dera, Sannenzaka, Yasaka Pagoda, Gion',days:[9]},
+ {id:'gassho',name:'Shirakawa-go & gassho villages · 3 days',desc:'Kanazawa, Ainokura, Shirakawa-go, Takayama',days:[16,17,18]},
+ {id:'kibune',name:'Ōhara & Kibune · 2 days',desc:'Moss temples, waterfall, lantern-lit shrine stairs',days:[13,14]},
+ {id:'osaka',name:'Traditional Osaka · 1 day',desc:'Shitennoji, gardens, Hozenji Yokocho at night',days:[2]},
+ {id:'kamakura',name:'Kamakura & Enoden · 1 day',desc:'Coastal train, Great Buddha, sunset crossing',days:[23]}
+];
+function getTrip(){
+ if(myMode()&&S.trip!=='mine'){S.trip='mine';S.day=todayIdx()}
+ if(S.trip==='ai'){const t=store.get('aiTrip',null);if(t&&Array.isArray(t.days)&&t.days.length)return{name:t.title||'My AI trip',days:t.days,dated:1,note:tc('Built by Arly AI. Check hours and bookings before you go.')}}
+ const t=TPL.find(x=>x.id===S.trip)||TPL[0];
+ if(t.gen)return{name:tc(t.name),gen:1,days:TRIP_GEN,dated:0,note:tc('Arly’s suggested route. Go whenever you like: pick your own dates, recheck hours and book ahead.')};
+ if(t.city&&typeof GUIDES!=='undefined'&&GUIDES[t.city])return{name:tc(t.name),area:t.city[0].toUpperCase()+t.city.slice(1),days:GUIDES[t.city],dated:0,note:tc('From Arly’s first Japan trip, in her best order for each day. Free for testers. Info checked Sep 2026; recheck hours before you go.')};
+ if(t.mine&&!TRIP.length){S.trip='japan27';return getTrip()}
+ const days=t.mine?TRIP:t.days.map(i=>TRIP_GEN[i]);
+ return{name:tc(t.name),days,dated:t.dated,note:t.mine?tc('Your private plan. Only you can see this trip.'):tc('From Arly’s suggested route. Recheck hours before you go.')};
+}
+function todayIdx(){const n=new Date(),k=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;const i=TRIP.findIndex(d=>d.d===k);return i<0?0:i}
+
+const ADDR={'Yao Grand Hotel':['大阪府八尾市八尾木北5丁目101番地','おおさかふ やおし やおぎきた 5ちょうめ 101ばんち','Ōsaka-fu, Yao-shi, Yaogikita 5-chōme 101-banchi']};
+const KR=(()=>{const m={},b='a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya - yu - yo ra ri ru re ro wa - - - o ga gi gu ge go za ji zu ze zo da ji zu de do ba bi bu be bo pa pi pu pe po'.split(' '),k='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもや_ゆ_よらりるれろわ___をがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ';[...k].forEach((c,i)=>{if(c!=='_')m[c]=b[i]});Object.assign(m,{ぁ:'a',ぃ:'i',ぅ:'u',ぇ:'e',ぉ:'o',ゔ:'vu'});return m})();
+function romaji(str){if(!str)return'';const s=[...str].map(c=>{const x=c.charCodeAt(0);return x>=0x30a1&&x<=0x30f6?String.fromCharCode(x-0x60):c});let o='';
+ for(let i=0;i<s.length;i++){const c=s[i],n=s[i+1];
+  if(c==='っ'){const nx=KR[n]||'';o+=nx.startsWith('ch')?'t':(nx[0]||'');continue}
+  if(c==='ん'){o+=/^[aiueoy]/.test(KR[n]||'')?"n'":'n';continue}
+  if(c==='ー'){const v={a:'ā',i:'ī',u:'ū',e:'ē',o:'ō'}[o.slice(-1)];o=v?o.slice(0,-1)+v:o;continue}
+  if('ゃゅょ'.includes(n)&&KR[c]){const v={ゃ:'a',ゅ:'u',ょ:'o'}[n],r=KR[c];o+=/^(shi|chi|ji)$/.test(r)?r.slice(0,-1)+v:r.slice(0,-1)+'y'+v;i++;continue}
+  if('ぁぃぅぇぉ'.includes(n)&&KR[c]&&KR[c].length>1){o+=KR[c].slice(0,-1)+KR[n];i++;continue}
+  o+=KR[c]??(c==='　'?' ':c)}
+ o=o.replace(/ou/g,'ō').replace(/oo/g,'ō').replace(/uu/g,'ū').replace(/aa/g,'ā');
+ return o.replace(/(^|[\s·])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase())}
+function jpLines(j,h,cls='',rom){return `${j&&j!==h?`<div class="r jp ${cls}">${esc(j)}</div>`:''}${h?`<div class="r hira-l">${esc(h)}</div><div class="r rom-l">${esc(rom||romaji(h))}</div>`:''}`}
+const GEN_AREA=['Flight','Osaka','Osaka','Osaka','Himeji','Kobe','Nara','Nara','Kyoto','Kyoto','Kyoto','Kyoto','Kyoto','Ōhara','Kibune','Kanazawa','Gassho villages','Gassho villages','Takayama','Tokyo','Tokyo','Tokyo','Tokyo','Kamakura','Tokyo','Tokyo','Flight home'];
+const GEN_NAME={0:'Travel day',1:'Welcome to Japan',26:'Last day · Fly home'};
+function dayArea(T,d,i){if(d.a)return d.a;if(T.gen)return GEN_AREA[i]||'';if(T.area)return T.area;const o=(d.o||'').split(/[—·(]/)[0].trim();return o}
+function dayName(T,d,i){if(T.gen&&GEN_NAME[i])return GEN_NAME[i];return d.t||''}
+function renderTrips(){
+ const T=getTrip();if(S.day>=T.days.length)S.day=0;
+ const ai=store.get('aiTrip',null);
+ const mm=myMode();
+ const P=id=>`aria-pressed="${id===S.trip}" data-trip="${id}"`;
+ const gen=TPL.find(t=>t.grp==='full'),cities=TPL.filter(t=>t.grp==='city'),short=TPL.filter(t=>!t.mine&&!t.grp);
+ const extra=[...(TRIP.length&&!mm?[['mine',tc('Solo Japan · 27 days')+' 🔒']]:[]),...(ai&&!mm?[['ai','✨ '+(ai.title||'My AI trip')]]:[])];
+ const moreOpen=short.some(t=>t.id===S.trip)||extra.some(e=>e[0]===S.trip);
+ $('tripPick').innerHTML=mm?'':`<div class="pmain">
+  <button class="full" ${P(gen.id)}>🗾 ${esc(tc('Full Japan route · 27 days'))}<small>${esc(tc('One month, Osaka to Tokyo'))}</small></button>
+  <div class="pgk">${esc(tc('Or pick a city guide from Arly’s first trip, in any order:'))}</div>
+  <div class="pcity">${cities.map(t=>{const[c,n]=tc(t.name).split(' · ');return `<button ${P(t.id)}>${esc(c)}<small>${esc(n||'')}</small></button>`}).join('')}</div></div>
+  <details class="pmore"${moreOpen?' open':''}><summary>${esc(tc('More trips'))}</summary><div class="opts">${[...short.map(t=>[t.id,tc(t.name)]),...extra].map(([id,n])=>`<button ${P(id)}>${esc(n)}</button>`).join('')}</div></details>`;
+ $('planName').textContent=T.name;$('planBox').classList.toggle('solo',mm);if(mm)$('planBox').open=false;
+ $('days').innerHTML=T.days.map((d,i)=>`<button data-day="${i}" aria-pressed="${i===S.day}">${tr('Day')} ${i+1}<small>${T.dated&&d.d?esc(md(d.d)):esc(tc(dayArea(T,d,i)))}</small></button>`).join('');
+ const d=T.days[S.day];$('tripTitle').textContent=`${tr('Day')} ${S.day+1}`;$('tripArea').textContent=tc(dayArea(T,d,S.day));$('tripName').textContent=tc(dayName(T,d,S.day));$('tripSub').textContent=`${T.dated&&d.d?lab(d.d)+' · ':''}${tr('Overnight')}: ${tc(d.o||'—')}`;$('tripNote').textContent=`${T.name}. ${T.note}`;
+ $('stops').innerHTML=(d.i||[]).map(([t,n,j,h,note,q,links])=>`<div class="card stop"><div class="t">${esc(tc(t))}</div><div>
+  ${q?`<a class="placelink" href="${maps(q)}" target="_blank" rel="noopener">`:''}<h3>${esc(n)}${q?' <span class="pin">📍</span>':''}</h3>${jpLines(j,h)}${q?'</a>':''}${ADDR[n]?`<a class="addr" href="${maps(ADDR[n][0])}" target="_blank" rel="noopener"><b>${tr('Address')} · ${tr('Open in Google Maps')} ↗</b>${jpLines(ADDR[n][0],'')}<div class="r hira-l">${esc(ADDR[n][1])}</div><div class="r rom-l">${esc(ADDR[n][2])}</div></a>`:''}
+  <p style="margin:8px 0 0">${esc(tc(note))}</p>
+  ${q?`<a class="navbtn" href="${navURL(q)}" target="_blank" rel="noopener" title="${esc(hl(HX.navHint))}">${hl(HX.nav)}</a>`:''}
+  <div class="row near">${q?`<a class="map" href="${maps(q)}" target="_blank" rel="noopener">${tr('Open in Maps')}</a>
+  <a href="${maps('restaurants near '+q)}" target="_blank" rel="noopener">${tr('Food')}</a>
+  <a href="${maps('cafe near '+q)}" target="_blank" rel="noopener">Café</a>
+  <a href="${maps('convenience store near '+q)}" target="_blank" rel="noopener">Konbini</a>`:''}
+  ${(links||[]).filter(l=>Array.isArray(l)&&/^https:\/\//.test(l[1]||'')).map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(tc(l))} ↗</a>`).join('')}</div>${staffBlockHTML(stopKind(n,note,t),0)}</div></div>`).join('');
+ const b=$('days').querySelector('[aria-pressed=true]');b&&b.scrollIntoView({block:'nearest',inline:'center'});
+}
+const CREATORS=[
+ ['Travel tips','mustvisitjapan','Japan travel lists and shopping guides, including the skincare picks on our shopping list.'],
+ ['Travel tips','japan.explores','Where to stay, when to visit, what to eat and first-timer guides across Japan.'],
+ ['Travel tips','tokyo.explores','Tokyo spots, seasonal events and city inspiration.'],
+ ['Learn Japanese','nihongodekita','Sayaka, a Japanese teacher: the phrases Japanese people actually use, great for travelers.'],
+ ['Learn Japanese','saki_to_nihongo','Saki, a certified teacher and Arly’s own Japanese teacher. Online classes, plus learning Japanese through faith and the Bible.'],
+ ['Learn Japanese','HelloTalk','App for chatting with native Japanese speakers who are learning your language, so you practice together.','https://www.hellotalk.com/']
+];
+
+// Add each profile URL when ready; buttons only show for platforms with a URL.
+const SOCIALS=[['Instagram',''],['TikTok',''],['YouTube',''],['Facebook',''],['Threads',''],['X','']];
+function renderSocials(){$('socialRow').innerHTML=SOCIALS.filter(x=>/^https:\/\//.test(x[1])).map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join('')}
+function renderCreators(){$('crList').innerHTML=`<a class="tpl" href="https://t-sml.mtrbio.com/public/smartlink/arlydiaries" target="_blank" rel="noopener"><b>Arly Diaries ↗</b><small>${esc(tc('Calm, cinematic Japan travel and the full itineraries behind this app'))}</small></a>`+CREATORS.map(([c,h,d,u])=>`<a class="tpl" href="${u||'https://www.instagram.com/'+h+'/'}" target="_blank" rel="noopener"><small>${esc(tr(c))}</small><b>${u?'':'@'}${esc(h)} ↗</b><small>${esc(tc(d))}</small></a>`).join('');const L=$('learnList');if(L)L.innerHTML=CREATORS.filter(x=>x[0]==='Learn Japanese').map(([c,h,d,u])=>`<a class="tpl" href="${u||'https://www.instagram.com/'+h+'/'}" target="_blank" rel="noopener"><b>${u?'':'@'}${esc(h)} ↗</b><small>${esc(tc(d))}</small></a>`).join('')}
+function renderHome(){renderCreators();const card=t=>`<a class="tpl" href="#trips" data-open="${t.id}"><b>${esc(tc(t.name))}</b><small>${esc(tc(t.desc))}</small></a>`;$('tpl').innerHTML=myMode()?TPL.filter(t=>t.mine).map(card).join(''):[['full','Full trip'],['city','City guides from Arly’s first trip'],['short','Short trips']].map(([g,l])=>{const ts=TPL.filter(t=>!t.mine&&(t.grp||'short')===g);return ts.length?`<div class="tplgrp">${esc(tc(l))}</div>`+ts.map(card).join(''):''}).join('')+(TRIP.length?`<div class="tplgrp">${esc(tc('Arly only'))}</div>`+card(TPL.find(t=>t.mine)):'')}
+
+const CH={int:['Temples & shrines','Food','Quiet countryside','Gardens','Shopping','Nature & hikes','Anime & pop culture','Photo spots','Tea','Onsen'],pace:['Relaxed','Balanced','Packed'],budget:['Under $80','$80–200','$200+'],near:['Train station','Konbini','Restaurants','Quiet area','Onsen'],bag:['Carry-on only','One big suitcase','Several bags']};
+const PICK={int:['Temples & shrines','Food'],pace:['Balanced'],budget:['$80–200'],near:['Train station','Konbini'],bag:['One big suitcase']};
+function renderChips(){document.querySelectorAll('#bForm .chips').forEach(c=>{const g=c.dataset.group;c.innerHTML=CH[g].map(o=>`<button type="button" data-chip="${g}" data-val="${esc(o)}" aria-pressed="${PICK[g].includes(o)}">${esc(tr(o))}</button>`).join('')})}
+function lib(){return [...new Set((TRIP.length?TRIP:TRIP_GEN).flatMap(d=>d.i.map(x=>x[1])).filter(n=>!/friend|suitcase|Relaxed|Rest|Fly|Depart|Leave|Bus|Taxi|→/i.test(n)))].join('; ')}
+const SCHEMA=`{"title":"short trip name","summary":"2 sentences","warnings":["timing, closures, crowds, heat, reservations"],"bases":[{"city":"","area":"neighborhood","why":"price, walk to station, food and konbini nearby","budget":"approx per night"}],"days":[{"d":"YYYY-MM-DD","t":"day title","o":"overnight city — area","i":[["time","place name","Japanese name","full hiragana reading","note: what to do, how to get there, tips","Google Maps search text",[]]]}]}`;
+async function buildTrip(edit){
+ if(!sample)return;const btn=edit?$('bUpd'):$('bGo');btn.disabled=true;
+ const st=edit?$('bUStatus'):$('bStatus');st.textContent=tr(edit?'Updating your trip…':'Arly AI is planning your trip… (about 30–60 seconds)');
+ const days=Math.min(10,Math.max(1,parseInt($('bDays').value)||5));
+ const start=$('bStart').value||'2027-04-01';
+ const prefs=`Start ${start}, ${days} days. Arriving: ${$('bAir').value}. Places wanted: ${$('bPlaces').value||'open to suggestions'}. Loves: ${PICK.int.join(', ')}. Pace: ${PICK.pace[0]} (Relaxed = 3 stops a day, Balanced = 4–5, Packed = 6+). Stay budget: ${PICK.budget[0]} per night. Wants near the stay: ${PICK.near.join(', ')}. Luggage: ${PICK.bag[0]}.`;
+ const base=`You are Arly AI, the trip planner inside the Arly Diaries Japan app. Arly is a travel creator with a calm, cinematic, intentional style; she loves quiet traditional places, hidden gems, cafés and good food. Write all notes in ${LANG[S.lang]}.
+Rules: use only real places that exist; prefer places from Arly's library when they fit: ${lib()}. Group stops by area to minimize travel. Include travel legs between cities as items (train or bus, rough duration). Choose one home base per city that matches the stay budget and "near my stay" wishes. If luggage is a big suitcase or more, add a luggage tip (e.g. takkyubin forwarding, coin lockers) on travel days. In "warnings" flag closed days, very long travel days, sell-out tickets, festival or holiday crowds, and summer heat when relevant. Japanese names must have a full hiragana reading. Times are approximate.
+Return ONLY JSON in this shape: ${SCHEMA}`;
+ const prompt=edit?`${base}\nHere is the current trip JSON:\n${JSON.stringify(store.get('aiTrip',{}))}\nThe traveler asks for this change: "${$('bEdit').value}". Apply it, keep everything else, and return the full updated JSON.`:`${base}\nTraveler preferences: ${prefs}\nPlan exactly ${days} days, with dates starting ${start}.`;
+ try{const o=await sample.json(prompt,{modelTier:'default'});if(!o||!Array.isArray(o.days))throw 0;store.set('aiTrip',o);showPlan(o);st.textContent=''}
+ catch(e){st.textContent=e?.code==='rate_limited'?'Arly AI is busy. Wait a moment and try again.':e?.code==='not_granted'?'Arly AI is turned off for this page.':'That didn’t work. Try again.'}
+ btn.disabled=false;
+}
+function showPlan(o,quiet){
+ const bk=q=>`<a href="https://www.booking.com/searchresults.html?ss=${encodeURIComponent(q)}" target="_blank" rel="noopener">Booking ↗</a><a href="https://www.airbnb.com/s/${encodeURIComponent(q)}/homes" target="_blank" rel="noopener">Airbnb ↗</a><a href="${maps('hotels near '+q)}" target="_blank" rel="noopener">Map ↗</a>`;
+ $('bOut').innerHTML=`<div class="card"><span class="tag">${tr('Your draft')}</span><h3 style="font-size:30px">${esc(o.title)}</h3><p>${esc(o.summary)}</p>
+ ${(o.warnings||[]).length?`<div class="warn"><b>${tr('Heads-up')}</b>${o.warnings.map(w=>`<div>• ${esc(w)}</div>`).join('')}</div>`:''}
+ <h3 style="font-size:24px;margin-top:12px">${tr('Where to stay')}</h3>${(o.bases||[]).map(b=>`<div class="reply"><b>${esc(b.city)} · ${esc(b.area)}</b><div class="muted">${esc(b.budget)}</div><p style="margin:4px 0">${esc(b.why)}</p><div class="row near">${bk(b.area+', '+b.city+', Japan')}</div></div>`).join('')}
+ <h3 style="font-size:24px;margin-top:12px">${tr('Day by day')}</h3>${o.days.map((d,i)=>`<div class="reply"><b>${tr('Day')} ${i+1} · ${esc(d.t)}</b><div class="muted">${(d.i||[]).map(x=>esc(x[1])).join(' → ')}</div></div>`).join('')}
+ <div class="row" style="margin-top:14px"><button id="bOpen">${tr('Open in Trip view')}</button><button class="ghost" id="bAgain">${tr('Start over')}</button></div>
+ <label><span class="fl" style="margin-top:14px">${tr('Change something')}</span><textarea id="bEdit" placeholder="${esc(LI()<0?'e.g. Swap day 2 and 3, add a tea farm, make day 4 slower':PH['e.g. Swap day 2 and 3, add a tea farm, make day 4 slower'][LI()])}"></textarea></label>
+ <button id="bUpd" style="margin-top:8px">${tr('Update my trip')}</button><p class="muted" id="bUStatus"></p></div>`;
+ if(!quiet)$('bOut').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+const FB_WHO=['Friend','Classmate','Teacher','HelloTalk','Other'],FB_PARTS=['Trips','Build my trip','Speak','Alerts','Shopping list','Book & save'],FB_PAY=['Yes','Maybe','No'];
+function renderFB(){
+ $('fbWho').innerHTML=FB_WHO.map(p=>`<button type="button" data-fbwho="${p}" aria-pressed="${FB.who===p}">${esc(tr(p))}</button>`).join('');
+ $('fbStars').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-fbstar="${n}" aria-pressed="${n<=FB.stars}" aria-label="${n}">${n<=FB.stars?'★':'☆'}</button>`).join('');
+ $('fbParts').innerHTML=FB_PARTS.map(p=>`<button type="button" data-fbpart="${p}" aria-pressed="${FB.parts.includes(p)}">${esc(tr(p))}</button>`).join('');
+ $('fbPay').innerHTML=FB_PAY.map(p=>`<button type="button" data-fbpay="${p}" aria-pressed="${FB.pay===p}">${esc(tr(p))}</button>`).join('');
+}
+async function loadMyFeedback(){$('fbNoAcct').hidden=!!(db&&usr);if(!db||!usr)return;try{myId=await usr.id();const snap=await db.doc('feedback/'+myId).get();if(snap.exists){const d=snap.data();FB={stars:d.stars||0,parts:[...(d.parts||[])],pay:d.pay||'',who:d.who||''};$('fbLove').value=d.love||'';$('fbBroken').value=d.broken||'';$('fbWish').value=d.wish||'';$('fbWhen').value=d.when||'';renderFB();$('fbStatus').textContent=tr('Your earlier answers are loaded. Update anything and send again.')}}catch(e){}}
+async function sendFB(){
+ const st=$('fbStatus');if(!db||!usr){st.textContent=tr('Sign in to Claude to send feedback.');return}
+ if(!FB.stars&&!$('fbLove').value.trim()&&!$('fbBroken').value.trim()&&!$('fbWish').value.trim()){st.textContent=tr('Add a rating or a comment first.');return}
+ $('fbSend').disabled=true;st.textContent=tr('Sending…');
+ try{myId=myId||await usr.id();await db.doc('feedback/'+myId).set({uid:myId,who:FB.who,stars:FB.stars,parts:FB.parts,pay:FB.pay,love:$('fbLove').value.trim().slice(0,2000),broken:$('fbBroken').value.trim().slice(0,2000),wish:$('fbWish').value.trim().slice(0,2000),when:$('fbWhen').value.trim().slice(0,200),lang:S.lang,at:Date.now()});st.textContent=tr('Sent! Thank you for helping Arly build this 💛')}
+ catch(e){st.textContent=tr('Couldn’t send. Ask Arly to check your access, then try again.')}
+ $('fbSend').disabled=false;
+}
+let fbUnsub=null;
+async function loadPrivate(){if(!db||!isOwner||TRIP.length)return;try{const r=await db.doc('private/arly').get();const v=r&&r.exists&&(typeof r.data==='function'?r.data():r.data);if(v&&Array.isArray(v.trip)){TRIP=v.trip;ALERTS=Array.isArray(v.alerts)?v.alerts:[];if(!S.picked){S.trip='mine';S.day=todayIdx()}rerender()}}catch(e){}}
+function watchInbox(){if(!db||!isOwner||fbUnsub)return;const t=setTimeout(()=>{if(!$('inbox').dataset.loaded)$('inbox').innerHTML=`<p class="muted">${tr('Feedback couldn’t load right now.')}</p>`},10000);
+ fbUnsub=db.collection('feedback').orderBy('at','desc').onSnapshot(async q=>{clearTimeout(t);$('inbox').dataset.loaded='1';const rows=q.docs.map(d=>d.data());
+  if(!rows.length){$('fbSummary').textContent='';$('inbox').innerHTML=`<p class="muted">${tr('No feedback yet. Testers’ answers will appear here.')}</p>`;return}
+  const rated=rows.filter(r=>r.stars),avg=rated.length?(rated.reduce((a,r)=>a+r.stars,0)/rated.length).toFixed(1):'—',yes=rows.filter(r=>r.pay==='Yes').length;
+  const by=FB_WHO.map(w=>[w,rows.filter(r=>r.who===w).length]).filter(x=>x[1]).map(([w,n])=>`${n} ${tr(w)}`).join(', ');$('fbSummary').textContent=`${rows.length} ${tr('testers')}${by?' ('+by+')':''} · ${tr('average')} ${avg}★ · ${yes} ${tr('would pay $12.99')}`;
+  let names={};try{names=await usr.profiles(rows.map(r=>r.uid))}catch(e){}
+  $('inbox').innerHTML=rows.map(r=>`<div class="reply"><b>${esc((names[r.uid]&&names[r.uid].name)||tr('A tester'))}</b>${r.who?' · '+esc(tr(r.who)):''} · ${'★'.repeat(r.stars||0)} <span class="muted">${esc(new Date(r.at).toLocaleDateString(LOC()))}${r.when?' · '+tr('Trip')+': '+esc(r.when):''}</span>
+   ${r.parts&&r.parts.length?`<div class="muted">${tr('Tried')}: ${esc(r.parts.map(tr).join(', '))}</div>`:''}
+   ${r.love?`<p style="margin:6px 0"><b>${tr('Loved')}:</b> ${esc(r.love)}</p>`:''}${r.broken?`<p style="margin:6px 0"><b>${tr('Confusing')}:</b> ${esc(r.broken)}</p>`:''}${r.wish?`<p style="margin:6px 0"><b>${tr('Wishes')}:</b> ${esc(r.wish)}</p>`:''}${r.pay?`<div class="muted">${tr('Would pay $12.99')}: ${esc(tr(r.pay))}</div>`:''}</div>`).join('');
+ },()=>{clearTimeout(t);$('inbox').innerHTML=`<p class="muted">${tr('Feedback couldn’t load right now.')}</p>`});
+}
+function renderCreator(){
+ const k=[['312','Waitlist sign-ups'],['48','Trip Passes sold'],['$623','Trip Pass revenue'],['1,204','Booking-link clicks']];
+ $('kpi').innerHTML=k.map(([v,l])=>`<div><b>${v}</b><small class="muted">${tr(l)}</small></div>`).join('');
+ const bars=(id,rows)=>{const m=Math.max(...rows.map(r=>r[1]));$(id).innerHTML=rows.map(([n,v])=>`<div class="bar"><span>${esc(n)}</span> <b style="float:right">${v}</b><i style="width:${Math.round(v/m*100)}%"></i></div>`).join('')};
+ bars('topTrips',[['One perfect day in Kyoto',142],['Solo Japan · 27 days',97],['Shirakawa-go & gassho villages · 3 days',81],['Traditional Osaka · 1 day',44],['Kamakura & Enoden · 1 day',39]].map(([n,v])=>[tc(n),v]));
+ bars('partners',[['Klook',520],['Booking.com',310],['Agoda',160],['Airbnb',120],['NAVITIME',94]]);
+ watchInbox();
+}
+
+function phraseHTML(o,speak=true){const m=o[S.lang]||(PHR3[o.en]||[])[LI()-2]||o.meaning||o.en||'';return `<div class="big jp">${esc(o.j??o.japanese)}</div><div class="hira">${esc(o.h??o.hiragana)}</div><div class="rom">${esc(o.r??o.romaji)}</div><div class="mean">${esc(m)}</div>`+`<div class="row" style="margin-top:8px">${speak&&tts?`<button class="ghost spk" data-say="${esc(o.j??o.japanese)}">${tr('🔊 Play')}</button><button class="ghost spk" data-say="${esc(o.j??o.japanese)}" data-slow="1">${tr('🐢 Slow')}</button>`:''}<button class="ghost" data-big="${esc(JSON.stringify([o.j??o.japanese,o.h??o.hiragana,o.r??o.romaji,m]))}">${hl(HX.big)}</button>${o.en?`<button class="ghost" data-savephr="${esc(JSON.stringify({j:o.j,h:o.h,r:o.r,m:{en:o.en,es:o.es,it:o.it,pt:(PHR3[o.en]||[])[0],fr:(PHR3[o.en]||[])[1],de:(PHR3[o.en]||[])[2]}}))}" aria-pressed="${isSaved(o.j)}">${hl(isSaved(o.j)?HX.saved:HX.save)}</button>`:''}</div>`}
+
+function renderPhrases(){
+ const sc=[...new Set(P.map(p=>p.s))];
+ $('scen').innerHTML=sc.map(s=>`<button data-scen="${s}" aria-pressed="${s===S.scen}">${tr(s)}</button>`).join('');
+ $('phrases').innerHTML=P.filter(p=>p.s===S.scen).map(p=>`<div class="phr res"><span class="tag">${tr(p.they?'They may say':'You say')}</span>${phraseHTML(p)}</div>`).join('');
+}
+
+const AL=()=>[...(isOwner?ALERTS:[]),...(store.get('genOn',false)?GEN_ALERTS:[])];
+function renderYen(){$('yenList').innerHTML=`<ul class="yentips">${YEN.tips.map(t=>`<li>${esc(tc(t))}</li>`).join('')}</ul>`+YEN.cities.map(([c,list])=>`<div class="cat">${esc(c)}</div>`+list.map(([n,note,q])=>`<a class="yen" href="${maps(q)}" target="_blank" rel="noopener"><b>${esc(n)} 📍</b><small>${esc(tc(note))}</small></a>`).join('')).join('')}
+function renderTips(){const cats=['All',...new Set(TIPS.map(t=>t[0]))];S.tipCat=S.tipCat||'All';
+ $('tipCats').innerHTML=cats.map(c=>`<button data-tipcat="${esc(c)}" aria-pressed="${c===S.tipCat}">${esc(c==='All'?tr('All'):tc(c))}</button>`).join('');
+ $('tipList').innerHTML=TIPS.filter(t=>S.tipCat==='All'||t[0]===S.tipCat).map(([c,ti,b,j,h,a,rom,lk])=>`<div class="card tip">${a?`<span class="arlytip">⭐ ${tr('Arly’s tip')}</span>`:''}<h3 style="font-size:22px">${esc(tc(ti))}</h3><p style="margin:6px 0 0">${esc(tc(b))}</p>${lk&&/^https:\/\//.test(lk[1])?`<div class="row" style="margin-top:10px"><a class="map" href="${esc(lk[1])}" target="_blank" rel="noopener">${esc(tr(lk[0]))} ↗</a></div>`:''}${j?`<div class="tipjp">${jpLines(j,h,'',rom)}${tts?`<button class="ghost" data-tipsay="${esc(j)}">🔊 ${tr('Hear it')}</button>`:''}</div>`:''}</div>`).join('');}
+function renderAlerts(){
+ const mine=store.get('mine',{});$('genOn').checked=store.get('genOn',false);if(!AL().length){$('alertList').innerHTML=`<p class="muted">${tr('Turn on general alerts above to see what to book ahead for a Japan trip.')}</p>`}else
+ $('alertList').innerHTML=AL().map(a=>`<div class="card al"><div class="when">${esc(tc(a.when))}</div><h3>${esc(tc(a.title))}</h3><p style="margin:6px 0 10px">${esc(tc(a.why))}</p><div class="row"><button data-add="${a.id}" ${a.id in mine?'class="ghost"':''}>${tr(a.id in mine?'✓ In my reminders':'Add to my reminders')}</button><a href="${a.link}" target="_blank" rel="noopener">${tr('Official / booking link')}</a></div></div>`).join('');
+ const ids=Object.keys(mine);
+ $('mine').innerHTML=ids.length?ids.map(id=>{const a=[...ALERTS,...GEN_ALERTS].find(x=>x.id===id);return a?`<div class="mine"><span>${esc(tc(a.title))}</span><span class="row"><input type="date" id="d-${id}" data-date="${id}" value="${esc(mine[id])}" aria-label="Reminder date for ${esc(a.title)}"><button class="ghost spk" data-rm="${id}">${tr('Remove')}</button></span></div>`:''}).join(''):`<p class="muted">${tr('Nothing yet. Add the bookings you don’t want to miss.')}</p>`;
+}
+
+const shopImg=i=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(i.n+(i.j?' '+i.j:''));
+const shopRak=i=>'https://search.rakuten.co.jp/search/mall/'+encodeURIComponent((i.j||i.n).replace(/[／/]/g,' '))+'/';
+function renderShop(){
+ const done=store.get('shopDone',{}),custom=store.get('shopCustom',[]);
+ const all=[...SHOP,...custom.map(n=>({c:'My finds',n,w:'',mine:1}))];
+ const cats=[...new Set(all.map(i=>i.c))];
+ $('shopList').innerHTML=cats.map(c=>`<div class="cat">${esc(c==='My finds'?tr(c):tc(c))}</div>`+all.filter(i=>i.c===c).map(i=>`<label class="item ${done[i.n]?'done':''}"><input type="checkbox" data-shop="${esc(i.n)}" ${done[i.n]?'checked':''}><span>${i.a?`<span class="arlytip" style="display:inline-block;font-size:12px;font-weight:600;color:var(--accent);background:var(--bg);border-radius:999px;padding:2px 9px;margin-bottom:4px">⭐ ${tr('Arly’s pick')}</span><br>`:''}<span class="nm">${esc(i.n)}</span>${i.j?`<span class="r jp" style="display:block;font-size:14px;color:var(--green)">${esc(i.j)}</span><span class="r hira-l" style="display:block">${esc(i.h)}</span><span class="r rom-l" style="display:block">${esc(romaji(i.h))}</span>`:''}<span class="muted" style="display:block;margin-top:4px">${esc(i.mine?tr('Added by you'):tc(i.w))}</span>${i.mine?'':`<span class="shoplinks"><a href="${shopImg(i)}" target="_blank" rel="noopener">${tr('See it')} ↗</a><a href="${shopRak(i)}" target="_blank" rel="noopener">${tr('Japan prices (Rakuten)')} ↗</a><a href="https://www.amazon.com/s?k=${encodeURIComponent(i.n)}" target="_blank" rel="noopener">${tr('US prices (Amazon)')} ↗</a></span>`}</span></label>`).join('')).join('')+`<div class="add"><input id="newItem" placeholder="${esc(tr('Add something you saved on Instagram'))}" aria-label="New item"><button id="addItem">${tr('Add')}</button></div>`;
+}
+
+function renderMore(){
+ $('quick').innerHTML=[100,500,1000,5000,10000].map(v=>`<button data-yen="${v}">¥${v.toLocaleString()}</button>`).join('');
+ $('links').innerHTML=BOOK.map(([c,l])=>`<div class="cat">${esc(tc(c))}</div>`+l.map(([n,d,u])=>`<a href="${u}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><span>${esc(tc(d))}</span></a>`).join('')).join('');
+ const r=store.get('rate',null);if(r)$('rate').value=r;conv('jpy');
+}
+function num(v){return parseFloat(String(v).replace(/[^0-9.]/g,''))}
+function conv(from){const r=num($('rate').value);if(!r)return;if(from==='jpy'){const y=num($('jpy').value);$('usd').value=isNaN(y)?'':(y/r).toFixed(2)}else{const u=num($('usd').value);$('jpy').value=isNaN(u)?'':Math.round(u*r)}}
+
+function setMode(m){S.mode=m;$('mHeard').setAttribute('aria-pressed',m==='heard');$('mSay').setAttribute('aria-pressed',m==='say');$('modeHint').textContent=tr(m==='heard'?(dict?'Tap Listen, let them speak, then tap Stop. Or type what they said.':'Type what the person said in Japanese, or hand them your phone to type.'):'Type what you want to say, in your language or any language.');{const mc=$('mic');if(mc&&!mc.dataset.on)mc.textContent=tr(m==='heard'?'🎙 Listen to them':'🎙 Speak')}$('tx').placeholder=m==='heard'?'例: 3番線です':({es:'Ej.: ¿Este tren va a Kioto?',it:'Es.: Questo treno va a Kyoto?',pt:'Ex.: Este trem vai para Kyoto?',fr:'Ex. : Ce train va-t-il à Kyoto ?',de:'z. B. Fährt dieser Zug nach Kyoto?'}[S.lang]||'e.g. Does this train go to Kyoto?')}
+
+function rules(){return `The learner reads ${LANG[S.lang]} and is learning Japanese. For every Japanese sentence give: "japanese" (natural, polite Japanese as written in Japan), "hiragana" (the WHOLE sentence written only in hiragana, converting kanji and katakana loanwords, with a space between words), "romaji" (Hepburn with macrons), "meaning" (in ${LANG[S.lang]}).`}
+
+let CONVO=[],micTarget='tx',micWas=false;
+async function interp(text,who){
+ const task=who==='them'?`A Japanese speaker just said this to a traveler (it may be imperfect speech-to-text): "${text}". Translate it. Then give 3 short, polite replies the traveler could say back.`:`The traveler wants to say this to a Japanese person: "${text}". If it is already Japanese, keep its meaning and make it natural and polite. Give the best natural Japanese way to say it. Then give 3 short replies the Japanese person is likely to answer with.`;
+ const prompt=`You are a kind interpreter for a traveler in Japan. ${task}\n${rules()}\nAlso add "tip": one short sentence in ${LANG[S.lang]} on politeness or context, or "" if none.\nReturn only JSON: {"japanese":"","hiragana":"","romaji":"","meaning":"","tip":"","replies":[{"japanese":"","hiragana":"","romaji":"","meaning":""}]}`;
+ return sample.json(prompt,{modelTier:'default'});
+}
+function errMsg(e){return e?.code==='rate_limited'?'Too many requests. Wait a moment and try again.':e?.code==='not_granted'?'Live translation is turned off for this page. The phrasebook still works.':'That didn’t work. Try again.'}
+async function turn(text,who,statusId){
+ text=(text||'').trim();if(!text||!sample)return;
+ const st=$(statusId);if(st)st.textContent=tr('Translating…');
+ try{const o=await interp(text,who);CONVO.push({who,o,heard:text});renderConvo(true);if(who==='me')say(o.japanese)}
+ catch(e){if(st)st.textContent=errMsg(e)}
+}
+async function translate(){const t=$('tx').value;$('go').disabled=true;await turn(t,S.mode==='heard'?'them':'me','status');$('status').textContent='';$('tx').value='';$('go').disabled=false}
+function micBtn(target,label){return `<button class="bigmic" data-mic="${target}">${tr(label)}</button>`}
+function renderConvo(scroll){
+ if(!CONVO.length){$('out').innerHTML='';return}
+ const last=CONVO[CONVO.length-1],reps=Array.isArray(last.o.replies)?last.o.replies.slice(0,3):[];
+ let h=CONVO.map(c=>`<div class="card res turn-${c.who}"><span class="tag">${tr(c.who==='them'?'They said':'You said')}</span>${phraseHTML(c.o)}${c.o.tip?`<p class="muted" style="margin:10px 0 0">💡 ${esc(c.o.tip)}</p>`:''}${c.who==='me'&&tts?`<button class="sugbtn" data-say="${esc(c.o.japanese)}" style="margin-top:10px">${tr('🔊 Say it to them')}</button>`:''}</div>`).join('');
+ if(last.who==='them'){
+  h+=`<div class="card"><h3 style="font-size:24px">${tr('You can reply')}</h3>${reps.map((r,k)=>`<div class="reply res">${phraseHTML(r,false)}<div class="row" style="margin-top:8px"><button class="sugbtn" data-sug="${k}" data-act="say">${tr('🔊 Say this')}</button><button class="ghost sugbtn" data-sug="${k}" data-act="edit">${tr('✏️ Edit')}</button></div></div>`).join('')}
+  <span class="fl" style="margin-top:14px">${tr('Or write your own')}</span>${micBtn('myReply','🎙 Speak my reply')}<textarea id="myReply" placeholder="${esc(tr('Write your reply in any language…'))}"></textarea>
+  <div class="row" style="margin-top:8px"><button id="sendMine">${tr('Translate & say it')}</button></div><p class="muted" id="cStatus"></p></div>`;
+ }else{
+  h+=`<div class="card"><h3 style="font-size:24px">${tr('They may answer')}</h3>${reps.map(r=>`<div class="reply res">${phraseHTML(r,false)}</div>`).join('')}
+  <span class="fl" style="margin-top:14px">${tr('Their answer')}</span>${micBtn('theirReply','🎙 Listen to their answer')}<textarea id="theirReply" placeholder="${esc(tr('Type what they said…'))}"></textarea>
+  <div class="row" style="margin-top:8px"><button id="sendTheirs">${tr('Translate')}</button></div><p class="muted" id="cStatus"></p></div>`;
+ }
+ h+=`<button class="ghost" id="clearConvo" style="margin:4px 0 12px">${tr('Clear conversation')}</button>`;
+ $('out').innerHTML=h;if(scroll)$('out').lastElementChild.previousElementSibling.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function showResult(o,mode){CONVO.push({who:mode==='say'?'me':'them',o});renderConvo(true)}
+
+async function scan(file){
+ if(!file||!sample)return;$('status').textContent='Reading the photo…';
+ const prompt=`Read the Japanese text in this photo (a menu, product label, sign or ticket). ${rules()}\nReturn only JSON: {"summary":"one or two sentences in ${LANG[S.lang]} on what this is","items":[{"japanese":"","hiragana":"","romaji":"","meaning":"","note":"short note in ${LANG[S.lang]}: price, how to use, or what's in it"}]} with up to 12 of the most useful items.`;
+ try{const o=await sample.json(prompt,{images:[file],modelTier:'default'});
+  const items=Array.isArray(o.items)?o.items:[];
+  $('out').innerHTML=`<div class="card res"><span class="tag">${tr('Photo')}</span><p class="mean" style="margin-top:4px">${esc(o.summary)}</p>${items.map(i=>`<div class="reply">${phraseHTML(i)}${i.note?`<p class="muted" style="margin:6px 0 0">${esc(i.note)}</p>`:''}</div>`).join('')}<p class="sample">${tr('Always confirm allergens and ingredients with staff.')}</p></div>`;
+  $('status').textContent='';$('out').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){$('status').textContent='Couldn’t read that photo. Try a closer, well-lit shot.'}
+ $('ph').value='';
+}
+
+function flash(m,ms=3500){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>t.hidden=true,ms)}
+function webSay(text,slow){try{const ss=window.speechSynthesis;if(!ss)return false;const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=slow?0.75:1;const v=ss.getVoices().find(x=>/^ja/i.test(x.lang));if(v)u.voice=v;ss.cancel();ss.speak(u);return true}catch(e){return false}}
+async function say(text,slow){if(!text)return;flash(tr('🔊 Playing… No sound? Turn off silent mode and turn up the volume.'));
+ if(!tts){if(!webSay(text,slow))flash(tr('Sound isn’t available here. Try opening the app on a computer.'));return}
+ try{if(micWas&&dict)await dict.stop().catch(()=>{});await tts.speak(text,{language:'ja',rate:slow?0.75:1})}
+ catch(e){if(!webSay(text,slow))flash(tr('Sound couldn’t play here')+(e?.code?` (${e.code})`:'')+'. '+tr('Try opening the app on a computer.'),6000)}}
+
+document.addEventListener('click',e=>{
+ const o=e.target.closest('[data-open]');if(o){S.picked=1;S.trip=o.dataset.open;S.day=o.dataset.open==='mine'?todayIdx():0}
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.lang)setLang(b.dataset.lang);
+ else if(b.dataset.day){S.day=+b.dataset.day;renderTrips()}
+ else if(b.dataset.trip){S.picked=1;S.trip=b.dataset.trip;S.day=b.dataset.trip==='mine'?todayIdx():0;$('planBox').open=false;renderTrips();$('tripTitle').scrollIntoView({block:'center'})}
+ else if(b.dataset.chip){const g=b.dataset.chip,v=b.dataset.val,multi=b.parentElement.dataset.multi;if(multi){PICK[g]=PICK[g].includes(v)?PICK[g].filter(x=>x!==v):[...PICK[g],v]}else PICK[g]=[v];renderChips()}
+ else if(b.dataset.mock){const m=$(b.dataset.mock);document.querySelectorAll('.mock').forEach(x=>x!==m&&x.classList.remove('on'));m.classList.toggle('on')}
+ else if(b.dataset.fbstar){FB.stars=+b.dataset.fbstar;renderFB()}
+ else if(b.dataset.fbpart){const p=b.dataset.fbpart;FB.parts=FB.parts.includes(p)?FB.parts.filter(x=>x!==p):[...FB.parts,p];renderFB()}
+ else if(b.dataset.fbwho){FB.who=b.dataset.fbwho;renderFB()}
+ else if(b.dataset.fbpay){FB.pay=b.dataset.fbpay;renderFB()}
+ else if(b.id==='fbSend')sendFB();
+ else if(b.id==='bGo')buildTrip(false);
+ else if(b.id==='bUpd'){if($('bEdit').value.trim())buildTrip(true)}
+ else if(b.id==='bOpen'){S.trip='ai';S.day=0;location.hash='#trips';renderTrips()}
+ else if(b.id==='bAgain'){$('bOut').innerHTML='';$('bForm').scrollIntoView({behavior:'smooth'})}
+ else if(b.dataset.scen){S.scen=b.dataset.scen;renderPhrases()}
+ else if(b.dataset.say)say(b.dataset.say,b.dataset.slow);
+ else if(b.dataset.view){setPreview(b.dataset.view==='tester')}
+ else if(b.id==='asTesterBtn'){setPreview(true)}
+ else if(b.id==='exitPreview'){setPreview(false)}
+ else if(b.dataset.tipcat){S.tipCat=b.dataset.tipcat;renderTips()}
+ else if(b.dataset.tipsay){say(b.dataset.tipsay)}
+ else if(b.dataset.add){const m=store.get('mine',{});if(!(b.dataset.add in m)){m[b.dataset.add]='';store.set('mine',m)}renderAlerts()}
+ else if(b.dataset.rm){const m=store.get('mine',{});delete m[b.dataset.rm];store.set('mine',m);renderAlerts()}
+ else if(b.dataset.yen){$('jpy').value=b.dataset.yen;conv('jpy')}
+ else if(b.id==='mHeard')setMode('heard');
+ else if(b.id==='mSay')setMode('say');
+ else if(b.id==='go')translate();
+ else if(b.id==='addItem'){const v=$('newItem').value.trim();if(v){const c=store.get('shopCustom',[]);c.push(v);store.set('shopCustom',c);renderShop()}}
+ else if(b.dataset.mic&&!dict){const box=$(b.dataset.mic);if(box){box.focus();let tip=box.parentElement.querySelector('.kbtip');if(!tip){tip=document.createElement('div');tip.className='warn kbtip';box.insertAdjacentElement('afterend',tip)}const andr=/Android/i.test(navigator.userAgent),mine=b.dataset.mic==='myReply'||(b.dataset.mic==='tx'&&S.mode==='say');tip.textContent=tr(mine?'Tap the 🎙 microphone on your keyboard and speak. Then tap Translate.':andr?'Tap the 🎙 microphone on your keyboard (Gboard) and hold the phone near them. For Japanese, first switch Gboard to 日本語 with the 🌐 key. Then tap Translate.':'Tap the 🎙 microphone on your keyboard and hold the phone near them. For Japanese, first switch your keyboard to 日本語 with the 🌐 key. Then tap Translate.')}}
+ else if(b.dataset.mic&&dict){if(b.dataset.on){dict.stop().catch(()=>{})}else{micTarget=b.dataset.mic;window.__micTarget=micTarget;dict.start().catch(err=>{if(err?.code==='not_granted')document.querySelectorAll('[data-mic]').forEach(x=>x.hidden=true)})}}
+ else if(b.dataset.sug!=null){const last=CONVO[CONVO.length-1],r=(last.o.replies||[])[+b.dataset.sug];if(!r)return;if(b.dataset.act==='say'){CONVO.push({who:'me',o:{...r,replies:[]}});renderConvo(true);say(r.japanese)}else{const t=$('myReply');t.value=r.meaning||'';t.focus()}}
+ else if(b.id==='sendMine'){b.disabled=true;turn($('myReply').value,'me','cStatus').finally(()=>{const x=$('sendMine');if(x)x.disabled=false})}
+ else if(b.id==='sendTheirs'){b.disabled=true;turn($('theirReply').value,'them','cStatus').finally(()=>{const x=$('sendTheirs');if(x)x.disabled=false})}
+ else if(b.id==='clearConvo'){CONVO=[];renderConvo()}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.dataset.shop!=null){const d=store.get('shopDone',{});d[t.dataset.shop]=t.checked;store.set('shopDone',d);t.closest('.item').classList.toggle('done',t.checked)}
+ else if(t.id==='genOn'){store.set('genOn',t.checked);renderAlerts()}
+ else if(t.dataset.date){const m=store.get('mine',{});m[t.dataset.date]=t.value;store.set('mine',m)}
+ else if(t.id==='ph')scan(t.files[0]);
+});
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='jpy'||id==='usd')conv(id);if(id==='rate'){store.set('rate',e.target.value);conv('jpy')}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newItem')$('addItem').click()});
+addEventListener('hashchange',route);
+
+function start(d){
+ if(d&&d.text)$('tx').value=d.text;if(d&&d.mode)S.mode=d.mode;
+ document.documentElement.dataset.lang=S.lang;collectStatic();booted=true;S.day=0;setLang(S.lang);setMode(S.mode);renderHome();renderChips();renderFB();if(store.get('aiTrip',null))showPlan(store.get('aiTrip',null));renderTrips();renderAlerts();renderShop();renderMore();renderHelpers();route();
+ window.claude?.hot?.snapshot?.(()=>({text:$('tx').value,mode:S.mode}));
+ const use=window.claude?.use;if(!use){$('status').textContent='Live translation turns on once the free AI helper is connected. The phrasebook, staff cards and allergy card work anytime.';return}
+ use('sample').then(async s=>{sample=s;if(s){$('bGo').disabled=false;$('bStatus').textContent=tr('Ready.');if(S.lang!=='en')rerender()}else{$('bStatus').textContent=window.ARLY_WEB?'Arly AI turns on once the free AI helper is connected.':'Arly AI works when this page is opened in Claude.'}if(!s){$('status').textContent=(window.ARLY_WEB?'Live translation turns on once the free AI helper is connected. The phrasebook, staff cards and allergy card work anytime.':'Live translation isn’t available here. The phrasebook still works.');return}$('go').disabled=false;$('status').textContent=tr('Ready. Tap Translate.');try{const l=await s.limits?.();if(!l||l.images)$('camWrap').hidden=false}catch(e){$('camWrap').hidden=false}}).catch(()=>{});
+ use('tts').then(t=>{tts=t;if(t)renderPhrases()}).catch(()=>{});
+ use('user').then(async u=>{usr=u;try{isOwner=(await u?.isOwner())??false}catch(e){}loadPrivate();$('viewSwitch').hidden=!isOwner;$('creatorLink').hidden=!isOwner;$('asTesterBtn').hidden=!isOwner;renderAlerts();renderTrips();if(isOwner&&S.tab==='creator')renderCreator();if(!isOwner&&location.hash==='#creator')location.hash='#home';loadMyFeedback()}).catch(()=>{});
+ use('db').then(d=>{db=d;$('fbNoAcct').hidden=!!d;$('fbForm').hidden=!d;loadMyFeedback();loadPrivate();if(isOwner&&S.tab==='creator')watchInbox()}).catch(()=>{});
+ use('dictation').then(dc=>{dict=dc;if(!dc)return;$('micSoon').hidden=true;$('mic').hidden=false;let base='';
+  const lbl=t=>({tx:S.mode==='heard'?'🎙 Listen to them':'🎙 Speak',myReply:'🎙 Speak my reply',theirReply:'🎙 Listen to their answer'}[t]);
+  dc.onState(({state})=>{const on=state==='listening';document.querySelectorAll('[data-mic]').forEach(m=>{const me=on&&m.dataset.mic===micTarget;m.dataset.on=me?'1':'';m.textContent=tr(me?'■ Stop':lbl(m.dataset.mic))});
+   const box=$(micTarget);if(on){micWas=true;base=box?box.value:''}else if(micWas){micWas=false;const v=box&&box.value.trim();if(!v)return;
+    if(micTarget==='tx')translate();else if(micTarget==='myReply')$('sendMine')?.click();else if(micTarget==='theirReply')$('sendTheirs')?.click()}});
+  dc.onPartial(({text})=>{const box=$(micTarget);if(box)box.value=(base?base+' ':'')+text});
+  dc.onFinal(({text})=>{const box=$(micTarget);base=(base?base+' ':'')+text;if(box)box.value=base});
+  if(CONVO.length)renderConvo()}).catch(()=>{});
+}
+
+{
+ const rom=h=>h?romaji(h):'';
+ function stopText(st){const [t,n,j,h,note,q,links]=st;const L=[];L.push(`• ${tc(t)?tc(t)+' — ':''}${tc(n)}`);const jp=[j&&j!==h?j:'',h,rom(h)].filter(Boolean);if(jp.length)L.push('  '+jp.join(' / '));if(note)L.push('  '+tc(note));if(q)L.push('  📍 '+maps(q));(links||[]).forEach(([l,u])=>L.push(`  🔗 ${tc(l)}: ${u}`));return L.join('\n')}
+ function dayText(T,d,i){const head=[`${tr('Day')} ${i+1}`+(T.dated&&d.d?' · '+md(d.d):''),tc(dayArea(T,d,i)),tc(dayName(T,d,i))].filter(Boolean).join(' — ');const o=d.o?`${tr('Overnight')}: ${tc(d.o)}`:'';return [head,o,...(d.i||[]).map(stopText)].filter(Boolean).join('\n')}
+ function planText(T){return [`${T.name} · Arly Diaries Japan Companion`,'',...T.days.map((d,i)=>dayText(T,d,i)+'\n')].join('\n')}
+ const msg=t=>{$('keepMsg').textContent=t};
+ async function copy(txt){try{await navigator.clipboard.writeText(txt);msg(tr('Copied! Paste it into Notes to keep it offline.'))}catch(e){msg(tr('Your browser blocked copying. Try again, or long-press to select the text.'))}}
+ $('copyDay').addEventListener('click',()=>{const T=getTrip();copy(dayText(T,T.days[S.day],S.day))});
+ $('copyAll').addEventListener('click',()=>{copy(planText(getTrip()))});
+ function offlineHTML(T){const e=esc;const day=(d,i)=>`<section><h2>${e(tr('Day'))} ${i+1} <small>${e(tc(dayArea(T,d,i)))}</small></h2><h3>${e(tc(dayName(T,d,i)))}</h3>${d.o?`<p class=o>${e(tr('Overnight'))}: ${e(tc(d.o))}</p>`:''}${(d.i||[]).map(([t,n,j,h,note,q,links])=>`<div class=s><div class=t>${e(tc(t))}</div><div><b>${e(tc(n))}</b>${j&&j!==h?`<div class=jp>${e(j)}</div>`:''}${h?`<div class=h>${e(h)}</div><div class=r>${e(rom(h))}</div>`:''}${note?`<p>${e(tc(note))}</p>`:''}${q?`<a href="${e(maps(q))}">📍 Google Maps</a> `:''}${(links||[]).map(([l,u])=>/^https:/.test(u)?`<a href="${e(u)}">${e(tc(l))}</a> `:'').join('')}</div></div>`).join('')}</section>`;const tips=(typeof TIPS!=='undefined'?TIPS:[]).map(x=>`<div class=s><div></div><div><b>${e(tc(x[1]))}</b><p>${e(tc(x[2]))}</p>${x[3]?`<div class=jp>${e(x[3])}</div>`:''}${x[4]?`<div class=h>${e(x[4])}</div><div class=r>${e(x[6]||rom(x[4]))}</div>`:''}</div></div>`).join('');
+  return `<!DOCTYPE html><html lang="${e(S.lang||'en')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(T.name)} · Arly Diaries</title><style>body{font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:720px;margin:0 auto;padding:20px;color:#2e251e;background:#f7f1e8}h1{font-family:Georgia,serif;font-size:32px;margin:0 0 4px}h2{font-family:Georgia,serif;margin:28px 0 0;border-top:2px solid #e6d6c8;padding-top:16px}h2 small{font:600 13px system-ui;color:#b0483f;text-transform:uppercase;letter-spacing:.06em;margin-left:8px}h3{margin:2px 0 6px}.o{color:#6b4f3a}.s{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #eadfd3}.t{color:#6b4f3a;font-weight:600}.jp{font-size:18px}.h{color:#4d6045}.r{font-style:italic;color:#6b4f3a}p{margin:4px 0}a{color:#4d6045;margin-right:10px}@media print{body{background:#fff}a{color:#000}}</style></head><body><h1>${e(T.name)}</h1><p class=o>Arly Diaries Japan Companion · ${e(tr('Works offline. Open it anytime, print it or share it.'))}</p>${T.days.map(day).join('')}<section><h2>${e(tr('Tips'))}</h2>${tips}</section></body></html>`}
+ const W=window.claude?.use;if(W)W('downloads').then(dl=>{if(!dl)return;$('dlOffline').hidden=false;$('dlOffline').addEventListener('click',async()=>{const T=getTrip();const name=(T.name||'Japan trip').replace(/[^\p{L}\p{N} ._-]/gu,' ').replace(/\s+/g,' ').trim()||'Japan trip';try{await dl.save({filename:`Arly Diaries ${name}.html`,data:new Blob([offlineHTML(T)],{type:'text/html'})});msg(tr('Saved! Open the file anytime, even offline.'))}catch(e){msg(tr('The download didn’t go through. You can still copy your plan.'))}})}).catch(()=>{});
+}
+
+{
+ $('langList').innerHTML=LANGS.map(([c,n,k])=>`<button data-lang="${c}" aria-pressed="${c===S.lang}"><span>${n}</span><small>${k}</small></button>`).join('');
+ const close=()=>{$('langPanel').hidden=true;$('langBtn').setAttribute('aria-expanded','false')};
+ $('langBtn').addEventListener('click',e=>{e.stopPropagation();const open=$('langPanel').hidden;$('langPanel').hidden=!open;$('langBtn').setAttribute('aria-expanded',String(open))});
+ document.addEventListener('click',e=>{if(!e.target.closest('.langmenu'))close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<div id="bigOv" hidden role="dialog" aria-modal="true" aria-label="Show to staff"><div class="bo-t"></div><div class="bo-j" lang="ja"></div><div class="bo-h"></div><div class="bo-r"></div><div class="bo-m"></div><div class="row"><button class="ghost spk bo-say" data-say=""></button><button class="bo-x"></button></div></div>
+<style>
+.staff{margin-top:12px;border-top:1px solid var(--line,#e6d6c8);padding-top:10px}
+.staff summary{cursor:pointer;font-weight:700;color:var(--green);list-style:none;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.staff summary::-webkit-details-marker{display:none}
+.staff summary small{font-weight:600;color:#75655a;font-size:13px}
+.sc-list{display:grid;gap:10px;margin-top:6px}
+.sc{background:#fffaf3;border:1px solid #eadfd3;border-radius:16px;padding:14px}
+#allergyCard .sc,#savedPhr .sc{margin-top:10px}
+.sc-j{font-family:var(--jp);font-size:24px;line-height:1.35}
+.sc-h{color:var(--green);font-size:16px;margin-top:2px}
+.sc-r{font-style:italic;color:#6b4f3a}
+.sc-m{font-weight:600;margin:6px 0 8px}
+.navbtn{display:flex;align-items:center;justify-content:center;min-height:48px;margin:12px 0 4px;border-radius:999px;background:var(--green);color:#fff;font-weight:700;font-size:16px;text-decoration:none}.navbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sc .row{gap:6px}.sc .row button{min-height:40px;padding:0 12px;font-size:14px}
+.stop .staff{margin-left:-74px}
+.sc-guide{background:#f0dbd2;border-radius:16px;padding:14px}.sc-guide ul{margin:6px 0 0;padding-left:20px}.sc-guide li{margin:4px 0}
+.pron{background:#e5eadf;border-color:transparent}
+.chips .chip[aria-pressed=true]{background:var(--green);color:#fff}
+#bigOv{position:fixed;inset:0;z-index:100;background:#fffaf3;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:28px 22px calc(28px + env(safe-area-inset-bottom));text-align:center}
+#bigOv[hidden]{display:none}
+#bigOv .bo-t{color:#75655a;font-size:14px}
+#bigOv .bo-j{font-family:var(--jp);font-size:clamp(34px,10vw,64px);line-height:1.3;color:#2e251e}
+#bigOv .bo-h{font-size:20px;color:var(--green)}#bigOv .bo-r{font-style:italic;color:#6b4f3a;font-size:18px}#bigOv .bo-m{font-weight:600;font-size:17px}
+#bigOv .row{justify-content:center;margin-top:10px}
+</style>
+<style>
+#near .bigbtn{width:100%;min-height:54px;font-size:18px}
+#nearMap{height:260px;border-radius:16px;margin:10px 0;overflow:hidden;z-index:0}
+.nr{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.nr-n{width:30px;height:30px;border-radius:50%;background:#e5eadf;color:#3f4f38;display:grid;place-items:center;font-weight:700;font-size:14px}
+.nr-b small{display:block;color:var(--soft);font-size:13px}.nr-d{font-size:14px;color:var(--soft)}
+.nr-go{white-space:nowrap;font-weight:700;color:var(--green);text-decoration:none;min-height:44px;display:flex;align-items:center}
+.tagok{display:inline-block;font-size:12px;background:#e5eadf;color:#3f4f38;border-radius:999px;padding:2px 8px;margin-left:4px}
+.live{display:flex;gap:16px;align-items:center;background:#e5eadf;border-radius:16px;padding:14px;margin:10px 0;color:#2e251e}
+.live .arrow{font-size:40px;line-height:1;color:var(--green);transform-origin:50% 50%;transition:transform .3s;display:inline-block;rotate:-90deg}
+.ldist{font-size:28px;font-weight:700;font-family:'Cormorant Garamond',serif}
+.arr{font-weight:700;color:var(--green)}.big-done{font-size:20px;font-weight:600}
+.aisteps{padding-left:22px;margin:6px 0}.aisteps li{margin:6px 0}
+#bigOv .bo-j,#bigOv .bo-h{white-space:pre-line}
+</style>
+</body>
+</html>

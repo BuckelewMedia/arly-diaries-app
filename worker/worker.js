@@ -1,0 +1,47 @@
+// Arly Diaries AI helper: a tiny free Cloudflare Worker that sits between the app
+// and Google's Gemini API, so the secret API key never appears in the public app.
+// Settings (Cloudflare dashboard → Worker → Settings → Variables):
+//   GEMINI_API_KEY  (secret)  your free key from https://aistudio.google.com/apikey
+//   ALLOWED_ORIGIN  (text)    https://buckelewmedia.github.io
+//   GEMINI_MODEL    (text)    optional, defaults to gemini-2.5-flash
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get('Origin') || '';
+    const allowed = (env.ALLOWED_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
+    const ok = allowed.length === 0 || allowed.includes(origin);
+    const cors = {
+      'Access-Control-Allow-Origin': ok ? origin || '*' : 'null',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Vary': 'Origin'
+    };
+    if (request.method === 'OPTIONS') return new Response(null, {headers: cors});
+    if (request.method !== 'POST' || !ok) return json({error: 'Not allowed'}, 403, cors);
+
+    let prompt = '';
+    try { prompt = String((await request.json()).prompt || ''); } catch (e) {}
+    if (!prompt || prompt.length > 12000) return json({error: 'Bad request'}, 400, cors);
+    if (!env.GEMINI_API_KEY) return json({error: 'AI key not set'}, 500, cors);
+
+    const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY},
+      body: JSON.stringify({
+        contents: [{role: 'user', parts: [{text: prompt}]}],
+        generationConfig: {responseMimeType: 'application/json', temperature: 0.3}
+      })
+    });
+    if (!r.ok) return json({error: 'AI service error ' + r.status}, 502, cors);
+    const data = await r.json();
+    const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    try { return json({result: JSON.parse(text)}, 200, cors); }
+    catch (e) {
+      const m = text.match(/[\[{][\s\S]*[\]}]/);
+      try { return json({result: JSON.parse(m ? m[0] : 'null')}, 200, cors); } catch (e2) { return json({error: 'AI reply was not JSON'}, 502, cors); }
+    }
+  }
+};
+function json(obj, status, headers) {
+  return new Response(JSON.stringify(obj), {status, headers: {...headers, 'Content-Type': 'application/json'}});
+}
