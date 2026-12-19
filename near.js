@@ -389,3 +389,55 @@ window.startGuideTo = function (q) {
   }, 250);
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-guide]'); if (b) { e.preventDefault(); window.startGuideTo(b.dataset.guide); } });
+
+// ---------- Day route map on the Trip page ----------
+const RT = {
+  h:{en:'🗺️ See this day on a map', es:'🗺️ Ver este día en el mapa', it:'🗺️ Vedi questo giorno sulla mappa', pt:'🗺️ Ver este dia no mapa', fr:'🗺️ Voir cette journée sur la carte', de:'🗺️ Diesen Tag auf der Karte'},
+  load:{en:'Finding the stops…', es:'Buscando las paradas…', it:'Cerco le tappe…', pt:'Procurando as paradas…', fr:'Recherche des étapes…', de:'Suche die Stopps…'},
+  miss:{en:'Not on the map: {s}', es:'No están en el mapa: {s}', it:'Non sulla mappa: {s}', pt:'Fora do mapa: {s}', fr:'Pas sur la carte : {s}', de:'Nicht auf der Karte: {s}'},
+  gm:{en:'Open the whole walking route in Google Maps ↗', es:'Abrir toda la ruta a pie en Google Maps ↗', it:'Apri tutto il percorso a piedi in Google Maps ↗', pt:'Abrir a rota a pé no Google Maps ↗', fr:'Ouvrir tout l’itinéraire à pied dans Google Maps ↗', de:'Ganze Fußroute in Google Maps öffnen ↗'}
+};
+const rl = o => o[S.lang] || o.en;
+let routeMap = null, routeKey = '', routeOpen = false;
+window.renderDayRoute = function () {
+  const w = document.getElementById('routeWrap'); if (!w || !window.L) { if (w) w.innerHTML = ''; return; }
+  const {list} = dayStops(); const key = S.trip + ':' + S.day;
+  if (list.length < 2) { w.innerHTML = ''; return; }
+  if (routeMap) { routeMap.remove(); routeMap = null; }
+  w.innerHTML = `<details class="sugs" id="routeBox"${routeOpen ? ' open' : ''}><summary>${rl(RT.h)} <small>(${list.length})</small><span class="sg-o">▾</span></summary><div id="routeMap" style="height:320px;border-radius:14px;overflow:hidden"></div><p class="muted" id="routeMsg" style="margin:8px 0 0"></p><a class="ghost gmapsbtn" id="routeGm" target="_blank" rel="noopener" hidden></a></details>`;
+  const box = document.getElementById('routeBox');
+  box.addEventListener('toggle', () => { routeOpen = box.open; if (box.open) drawRoute(key); });
+  routeKey = key; if (routeOpen) drawRoute(key);
+};
+async function drawRoute(key) {
+  const {list} = dayStops(); const msg = document.getElementById('routeMsg'); const el = document.getElementById('routeMap');
+  if (!el) return;
+  if (!routeMap) {
+    routeMap = L.map(el, {zoomControl: true, attributionControl: true}).setView([35.0, 135.76], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(routeMap);
+  }
+  setTimeout(() => routeMap && routeMap.invalidateSize(), 60);
+  const layer = L.layerGroup().addTo(routeMap); const pts = [], miss = [];
+  const line = L.polyline([], {color: '#5d7254', weight: 4, dashArray: '6 8', opacity: .85}).addTo(layer);
+  if (msg) msg.textContent = rl(RT.load);
+  for (let i = 0; i < list.length; i++) {
+    if (routeKey !== key) return; // day changed while loading
+    const [, n, , , , q] = list[i];
+    const g = await geocode(q, n);
+    if (!g) { miss.push(n); continue; }
+    pts.push({...g, i: i + 1, n});
+    L.marker([g.lat, g.lon], {icon: L.divIcon({className: 'rtpin', html: `<b>${i + 1}</b>`, iconSize: [30, 30], iconAnchor: [15, 15]})}).bindPopup(`${i + 1}. ${esc(n)}`).addTo(layer);
+    if (pts.length > 1) { line.setLatLngs(pts.map(p => [p.lat, p.lon])); routeMap.fitBounds(pts.map(p => [p.lat, p.lon]), {padding: [30, 30], maxZoom: 16}); }
+    else routeMap.setView([g.lat, g.lon], 15);
+  }
+  if (msg) msg.textContent = miss.length ? nf2(rl(RT.miss), miss.join(', ')) : '';
+  const gm = document.getElementById('routeGm');
+  if (gm && pts.length > 1) {
+    const ll = p => p.lat.toFixed(5) + ',' + p.lon.toFixed(5);
+    const mid = pts.slice(1, -1).slice(0, 8).map(ll).join('|');
+    gm.href = `https://www.google.com/maps/dir/?api=1&origin=${ll(pts[0])}&destination=${ll(pts[pts.length - 1])}${mid ? '&waypoints=' + encodeURIComponent(mid) : ''}&travelmode=walking`;
+    gm.textContent = rl(RT.gm); gm.hidden = false;
+  }
+}
+function nf2(t, s) { return t.replace('{s}', s); }
+(() => { const st = document.createElement('style'); st.textContent = '.rtpin{background:#2e251e;color:#fffaf3;border:3px solid #fffaf3;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 14px/1 Inter,system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}#routeBox .leaflet-container{font:inherit}'; document.head.appendChild(st); })();

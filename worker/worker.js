@@ -1,5 +1,6 @@
 // Arly Diaries AI helper: a tiny free Cloudflare Worker that sits between the app
 // and Google's Gemini API, so the secret API key never appears in the public app.
+// Version 3: smart mic (audio), fast mode for live conversation.
 // Settings (Cloudflare dashboard → Worker → Settings → Variables):
 //   GEMINI_API_KEY  (secret)  your free key from https://aistudio.google.com/apikey
 //   ALLOWED_ORIGIN  (text)    https://buckelewmedia.github.io
@@ -22,10 +23,14 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, {headers: cors});
     if (request.method !== 'POST' || !ok) return json({error: 'Not allowed'}, 403, cors);
 
-    let prompt = '', fast = false;
-    try { const b = await request.json(); prompt = String(b.prompt || ''); fast = !!b.fast; } catch (e) {}
+    let prompt = '', fast = false, audio = null;
+    try {
+      const b = await request.json(); prompt = String(b.prompt || ''); fast = !!b.fast;
+      // Optional recorded speech for the smart mic: {data: base64, mime: 'audio/wav'}
+      if (b.audio && typeof b.audio.data === 'string' && /^audio\/[a-z0-9.+-]+$/i.test(b.audio.mime || '') && b.audio.data.length < 3000000) audio = {data: b.audio.data, mime: b.audio.mime};
+    } catch (e) {}
     if (!prompt || prompt.length > 12000) return json({error: 'Bad request'}, 400, cors);
-    if (env.ANTHROPIC_API_KEY) return claude(prompt, env, cors);
+    if (env.ANTHROPIC_API_KEY && !audio) return claude(prompt, env, cors);
     if (!env.GEMINI_API_KEY) return json({error: 'AI key not set'}, 500, cors);
 
     // Fast turns (live conversation) use Google's quickest model with thinking switched off.
@@ -40,7 +45,7 @@ export default {
         r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: 'POST',
           headers: {'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY.trim()},
-          body: JSON.stringify({contents: [{role: 'user', parts: [{text: prompt}]}], generationConfig})
+          body: JSON.stringify({contents: [{role: 'user', parts: audio ? [{inline_data: {mime_type: audio.mime, data: audio.data}}, {text: prompt}] : [{text: prompt}]}], generationConfig})
         });
         if (r.ok) break outer;
         try { const e = await r.json(); why = (e.error && (e.error.status + ': ' + e.error.message)) || ''; } catch (e) {}
@@ -52,10 +57,10 @@ export default {
     if (!r.ok) return json({error: 'AI service error ' + r.status + (why ? ' (' + why.slice(0, 300) + ')' : '')}, 502, cors);
     const data = await r.json();
     const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-    try { return json({result: JSON.parse(text)}, 200, cors); }
+    try { return json({result: JSON.parse(text), v: 3}, 200, cors); }
     catch (e) {
       const m = text.match(/[\[{][\s\S]*[\]}]/);
-      try { return json({result: JSON.parse(m ? m[0] : 'null')}, 200, cors); } catch (e2) { return json({error: 'AI reply was not JSON'}, 502, cors); }
+      try { return json({result: JSON.parse(m ? m[0] : 'null'), v: 3}, 200, cors); } catch (e2) { return json({error: 'AI reply was not JSON'}, 502, cors); }
     }
   }
 };

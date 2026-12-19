@@ -242,6 +242,7 @@ header .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   <div class="wrap">
     <p class="sample" id="tripNote"></p>
     <div class="keep card"><b>Keep it with you</b><p class="muted" style="margin:4px 0 10px">Copy your plan and paste it into Notes. It works offline, and you can print it or send it to your travel buddy.</p><div class="row"><button class="ghost" id="copyDay">📋 Copy this day</button><button class="ghost" id="copyAll">📋 Copy whole plan</button><button class="ghost" id="dlOffline" hidden>⬇️ Save offline copy</button></div><p class="muted" id="keepMsg" role="status" style="margin:8px 0 0"></p></div>
+    <div id="routeWrap"></div>
     <div id="stops"></div>
   </div>
 </main>
@@ -646,7 +647,7 @@ function renderTrips(){
   <a href="${maps('cafe near '+q)}" target="_blank" rel="noopener">Café</a>
   <a href="${maps('convenience store near '+q)}" target="_blank" rel="noopener">Konbini</a>`:''}
   ${(links||[]).filter(l=>Array.isArray(l)&&/^https:\/\//.test(l[1]||'')).map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(tc(l))} ↗</a>`).join('')}</div>${staffBlockHTML(stopKind(n,note,t),0)}</div></div>`).join('');
- const b=$('days').querySelector('[aria-pressed=true]');b&&b.scrollIntoView({block:'nearest',inline:'center'});
+ const b=$('days').querySelector('[aria-pressed=true]');b&&b.scrollIntoView({block:'nearest',inline:'center'});if(window.renderDayRoute)renderDayRoute();
 }
 const CREATORS=[
  ['Travel tips','mustvisitjapan','Japan travel lists and shopping guides, including the skincare picks on our shopping list.'],
@@ -791,6 +792,8 @@ async function moreFor(c){
  const prompt=`You are a kind interpreter for a traveler in Japan. ${task}\n${rules()}\nAlso add "tip": one short sentence in ${LANG[S.lang]} on politeness or context, or "" if none.\nAlso give "hiragana" (with spaces between words) and "romaji" for "${o.japanese}".\nReturn only JSON: {"hiragana":"","romaji":"","tip":"","replies":[{"japanese":"","hiragana":"","romaji":"","meaning":""}]}`;
  try{const m=await sample.json(prompt,{modelTier:'default',fast:true});if(m){if(m.hiragana&&!o.hiragana)o.hiragana=m.hiragana;if(m.romaji&&!o.romaji)o.romaji=m.romaji;if(m.tip)o.tip=m.tip;if(Array.isArray(m.replies))o.replies=m.replies;if(CONVO[CONVO.length-1]===c){const op=[...document.querySelectorAll('#out details')].map(d=>d.open);renderConvo(false);document.querySelectorAll('#out details').forEach((d,i)=>{if(op[i])d.open=true})}}}catch(e){}
 }
+// Bridge for conv.js (smart mic and face-to-face mode)
+window.__arly={get sample(){return sample},get convo(){return CONVO},addTurn(c){CONVO.push(c);renderConvo(true);moreFor(c)},say:(t,s)=>say(t,s),sayMe:t=>sayMe(t),langName:()=>LANG[S.lang],lang:()=>S.lang,tr:t=>tr(t)};
 function errMsg(e){if(window.ARLY_WEB&&e&&e.message&&/AI service error|AI key|Not allowed|Failed to fetch|Load failed/.test(e.message))return tr('Translation didn’t work.')+' ('+e.message+')';return e?.code==='rate_limited'?'Too many requests. Wait a moment and try again.':e?.code==='not_granted'?'Live translation is turned off for this page. The phrasebook still works.':'That didn’t work. Try again.'}
 async function turn(text,who,statusId){
  text=(text||'').trim();if(!text)return;
@@ -939,6 +942,7 @@ function start(d){
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
+<script src="conv.js"></script>
 <div id="bigOv" hidden role="dialog" aria-modal="true" aria-label="Show to staff"><div class="bo-t"></div><div class="bo-j" lang="ja"></div><div class="bo-h"></div><div class="bo-r"></div><div class="bo-m"></div><div class="row"><button class="ghost spk bo-say" data-say=""></button><button class="bo-x"></button></div></div>
 <style>
 .staff{margin-top:12px;border-top:1px solid var(--line,#e6d6c8);padding-top:10px}

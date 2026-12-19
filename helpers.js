@@ -212,12 +212,15 @@ const CONV = {
   p:{en:'Take turns. Tap your button and talk, then tap theirs and hand them the phone. The app translates and speaks for both of you.', es:'Túrnense. Toca tu botón y habla; luego toca el suyo y pásale el teléfono. La app traduce y habla por los dos.', it:'Fate a turno. Tocca il tuo pulsante e parla, poi tocca il suo e passagli il telefono. L’app traduce e parla per entrambi.', pt:'Revezem. Toque no seu botão e fale; depois toque no da outra pessoa e entregue o celular. O app traduz e fala pelos dois.', fr:'Parlez chacun votre tour. Touchez votre bouton et parlez, puis touchez le sien et tendez-lui le téléphone. L’app traduit et parle pour vous deux.', de:'Abwechselnd sprechen: Tippe auf deinen Knopf und sprich, dann auf ihren und gib das Handy weiter. Die App übersetzt und spricht für euch beide.'},
   me:{en:'🎙 Me', es:'🎙 Yo', it:'🎙 Io', pt:'🎙 Eu', fr:'🎙 Moi', de:'🎙 Ich'},
   them:{en:'🎙 Them', es:'🎙 Ellos', it:'🎙 Loro', pt:'🎙 A pessoa', fr:'🎙 L’autre', de:'🎙 Gegenüber'},
+  smart:{en:'🎙 Tap & talk', es:'🎙 Toca y habla', it:'🎙 Tocca e parla', pt:'🎙 Toque e fale', fr:'🎙 Touchez et parlez', de:'🎙 Tippen & sprechen'},
+  smartS:{en:'Either of you. The app knows who’s speaking', es:'Cualquiera de los dos. La app sabe quién habla', it:'Chiunque dei due. L’app capisce chi parla', pt:'Qualquer um de vocês. O app sabe quem está falando', fr:'L’un ou l’autre. L’app sait qui parle', de:'Ihr beide. Die App erkennt, wer spricht'},
+  f2f:{en:'👥 Face-to-face mode', es:'👥 Modo cara a cara', it:'👥 Modalità faccia a faccia', pt:'👥 Modo cara a cara', fr:'👥 Mode face à face', de:'👥 Gegenüber-Modus'},
   lang:{en:'English', es:'Español', it:'Italiano', pt:'Português', fr:'Français', de:'Deutsch'}
 };
 function renderConvBar() {
   const el = document.getElementById('convBar'); if (!el) return;
   el.innerHTML = `<h3 style="font-size:24px;margin:0">${hl(CONV.h)}</h3><p class="muted" style="margin:4px 0 10px">${hl(CONV.p)}</p>
-  <div class="convbtns"><button class="cv cv-me" data-conv="me">${hl(CONV.me)}<small>${hl(CONV.lang)}</small></button><button class="cv cv-them" data-conv="them">${hl(CONV.them)}<small lang="ja">日本語</small></button></div>`;
+  <div class="convbtns"><button class="cv cv-me" data-conv="me">${hl(CONV.me)}<small>${hl(CONV.lang)}</small></button><button class="cv cv-them" data-conv="them">${hl(CONV.them)}<small lang="ja">日本語</small></button></div>${window.ARLY_WEB ? `<div class="smartrow"><button class="smartmic" id="smartMic">${hl(CONV.smart)}<small>${hl(CONV.smartS)}</small></button><button class="ghost f2fbtn" id="f2fBtn">${hl(CONV.f2f)}</button></div>` : ''}`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-conv]'); if (!b) return;
