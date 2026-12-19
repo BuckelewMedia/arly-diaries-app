@@ -1,5 +1,6 @@
 // Arly Diaries AI helper: a tiny free Cloudflare Worker that sits between the app
 // and Google's Gemini API, so the secret API key never appears in the public app.
+// Version 6: Arly's private personal trip, sent only to the owner key.
 // Version 5: beta tester spots (first 100 free forever), waitlist, AI only for testers.
 // Version 4: photos (menus, signs), natural voices, smart mic (audio), fast mode.
 // Settings (Cloudflare dashboard → Worker → Settings → Variables):
@@ -93,7 +94,9 @@ async function beta(b, env, cors) {
     const pass = String(b.content), owner = env.ADMIN_KEY && pass === env.ADMIN_KEY;
     if (!owner && !(await KV.get('t:' + pass))) return json({error: 'pass', v: 5}, 403, cors);
     const c = await KV.get('content', 'json');
-    return json({content: c || null, v: 5}, 200, cors);
+    // Arly's own private trip goes only to the owner key, never to testers.
+    if (owner) return json({content: c || null, owner: true, personal: (await KV.get('personal', 'json')) || null, v: 6}, 200, cors);
+    return json({content: c || null, v: 6}, 200, cors);
   }
   if (b.join) {
     const name = String(b.join.name || '').trim().slice(0, 80), email = String(b.join.email || '').trim().toLowerCase().slice(0, 120);
@@ -122,6 +125,13 @@ async function beta(b, env, cors) {
       await KV.put('content', JSON.stringify(u));
       return json({ok: true, days: u.TRIP_GEN.length, guides: Object.keys(u.GUIDES).length, shop: u.SHOP.length, tips: u.TIPS.length, v: 5}, 200, cors);
     }
+    if (b.admin.personal) {
+      const p = b.admin.personal;
+      if (!p || typeof p !== 'object' || !Array.isArray(p.trip) || !p.trip.length) return json({error: 'That file doesn’t look like your personal trip file.', v: 6}, 400, cors);
+      p.uploaded = Date.now();
+      await KV.put('personal', JSON.stringify(p));
+      return json({ok: true, days: p.trip.length, alerts: Array.isArray(p.alerts) ? p.alerts.length : 0, v: 6}, 200, cors);
+    }
     if (b.admin.remove) {
       const t = await KV.get('t:' + b.admin.remove, 'json');
       if (t) { await KV.delete('t:' + b.admin.remove); await KV.delete('e:' + t.email); const a = parseInt(await KV.get('active') || '1', 10); await KV.put('active', String(Math.max(0, a - 1))); }
@@ -131,7 +141,8 @@ async function beta(b, env, cors) {
     const testers = (await all('t:')).map(k => ({pass: k.name.slice(2), ...(k.metadata || {})})).sort((a, b) => a.n - b.n);
     const waitlist = (await all('w:')).map(k => k.metadata || {email: k.name.slice(2)}).sort((a, b) => a.ts - b.ts);
     const c = await KV.get('content', 'json');
-    return json({max: MAX, given: testers.length, content: c ? {uploaded: c.uploaded, ver: c.ver || ''} : null, testers, waitlist, v: 5}, 200, cors);
+    const pt = await KV.get('personal', 'json');
+    return json({max: MAX, given: testers.length, content: c ? {uploaded: c.uploaded, ver: c.ver || ''} : null, personal: pt ? {uploaded: pt.uploaded, days: pt.trip.length} : null, testers, waitlist, v: 6}, 200, cors);
   }
 }
 function json(obj, status, headers) {
