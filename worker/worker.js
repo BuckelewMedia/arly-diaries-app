@@ -27,16 +27,23 @@ export default {
     if (env.ANTHROPIC_API_KEY) return claude(prompt, env, cors);
     if (!env.GEMINI_API_KEY) return json({error: 'AI key not set'}, 500, cors);
 
-    const model = env.GEMINI_MODEL || 'gemini-4-hydrogen';
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY},
-      body: JSON.stringify({
-        contents: [{role: 'user', parts: [{text: prompt}]}],
-        generationConfig: {responseMimeType: 'application/json', temperature: 0.3}
-      })
-    });
-    if (!r.ok) return json({error: 'AI service error ' + r.status}, 502, cors);
+    // Try the chosen model first, then Google's always-current Flash names.
+    const models = [env.GEMINI_MODEL || 'gemini-4-hydrogen', 'gemini-flash-latest', 'gemini-2.5-flash'];
+    let r, why = '';
+    for (const model of models) {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY.trim()},
+        body: JSON.stringify({
+          contents: [{role: 'user', parts: [{text: prompt}]}],
+          generationConfig: {responseMimeType: 'application/json', temperature: 0.3}
+        })
+      });
+      if (r.ok) break;
+      try { const e = await r.json(); why = (e.error && (e.error.status + ': ' + e.error.message)) || ''; } catch (e) {}
+      if (r.status !== 404) break; // only a missing model is worth trying the next name
+    }
+    if (!r.ok) return json({error: 'AI service error ' + r.status + (why ? ' (' + why.slice(0, 300) + ')' : '')}, 502, cors);
     const data = await r.json();
     const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
     try { return json({result: JSON.parse(text)}, 200, cors); }
@@ -61,7 +68,7 @@ async function claude(prompt, env, cors) {
       messages: [{role: 'user', content: prompt}]
     })
   });
-  if (!r.ok) return json({error: 'AI service error ' + r.status}, 502, cors);
+  if (!r.ok) { let why = ''; try { const e = await r.json(); why = e.error && e.error.message || ''; } catch (e) {} return json({error: 'AI service error ' + r.status + (why ? ' (' + why.slice(0, 300) + ')' : '')}, 502, cors); }
   const data = await r.json();
   const text = (data.content || []).map(c => c.text || '').join('');
   const m = text.match(/[\[{][\s\S]*[\]}]/);

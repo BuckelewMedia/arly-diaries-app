@@ -779,15 +779,15 @@ async function interp(text,who){
  const prompt=`You are a kind interpreter for a traveler in Japan. ${task}\n${rules()}\nAlso add "tip": one short sentence in ${LANG[S.lang]} on politeness or context, or "" if none.\nReturn only JSON: {"japanese":"","hiragana":"","romaji":"","meaning":"","tip":"","replies":[{"japanese":"","hiragana":"","romaji":"","meaning":""}]}`;
  return sample.json(prompt,{modelTier:'default'});
 }
-function errMsg(e){return e?.code==='rate_limited'?'Too many requests. Wait a moment and try again.':e?.code==='not_granted'?'Live translation is turned off for this page. The phrasebook still works.':'That didn’t work. Try again.'}
+function errMsg(e){if(window.ARLY_WEB&&e&&e.message&&/AI service error|AI key|Not allowed|Failed to fetch|Load failed/.test(e.message))return tr('Translation didn’t work.')+' ('+e.message+')';return e?.code==='rate_limited'?'Too many requests. Wait a moment and try again.':e?.code==='not_granted'?'Live translation is turned off for this page. The phrasebook still works.':'That didn’t work. Try again.'}
 async function turn(text,who,statusId){
  text=(text||'').trim();if(!text)return;
  const st=$(statusId);
  if(!sample){if(st)st.textContent=tr(window.ARLY_WEB?'Live translation is almost ready: Arly is connecting the AI. Until then, use the phrasebook and staff cards below.':'Live translation isn’t available here.');return}if(st)st.textContent=tr('Translating…');
  try{const o=await interp(text,who);CONVO.push({who,o,heard:text});renderConvo(true);if(who==='me')say(o.japanese);else if(o.meaning)sayMe(o.meaning)}
- catch(e){if(st)st.textContent=errMsg(e)}
+ catch(e){const m=errMsg(e);if(st)st.textContent=m;flash(m,9000)}
 }
-async function translate(){const t=$('tx').value;$('go').disabled=true;await turn(t,S.mode==='heard'?'them':'me','status');if(sample){$('status').textContent='';$('tx').value=''}$('go').disabled=false}
+async function translate(){const t=$('tx').value;$('go').disabled=true;await turn(t,S.mode==='heard'?'them':'me','status');if(sample&&CONVO.length&&CONVO[CONVO.length-1].heard===t.trim()){$('status').textContent='';$('tx').value=''}$('go').disabled=false}
 function micBtn(target,label){return `<button class="bigmic" data-mic="${target}">${tr(label)}</button>`}
 function renderConvo(scroll){
  if(!CONVO.length){$('out').innerHTML='';return}
@@ -819,6 +819,8 @@ async function scan(file){
 }
 
 function flash(m,ms=3500){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>t.hidden=true,ms)}
+// iPhone/iPad only let a page talk after a tap has started speech once, so do a silent one on the first tap.
+(()=>{let done=false;const go=()=>{if(done||!window.speechSynthesis)return;done=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}};addEventListener('touchend',go,{capture:true});addEventListener('click',go,{capture:true})})();
 const canSpeak=()=>!!(tts||window.speechSynthesis);
 function sayMe(text){try{const ss=window.speechSynthesis;if(!ss||!text)return;const L={en:'en-US',es:'es-ES',it:'it-IT',pt:'pt-BR',fr:'fr-FR',de:'de-DE'}[S.lang]||'en-US';const u=new SpeechSynthesisUtterance(text);u.lang=L;const v=ss.getVoices().find(x=>x.lang&&x.lang.toLowerCase().startsWith(L.slice(0,2)));if(v)u.voice=v;ss.cancel();ss.speak(u)}catch(e){}}
 function webSay(text,slow){try{const ss=window.speechSynthesis;if(!ss)return false;const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=slow?0.75:1;const v=ss.getVoices().find(x=>/^ja/i.test(x.lang));if(v)u.voice=v;ss.cancel();ss.speak(u);return true}catch(e){return false}}
