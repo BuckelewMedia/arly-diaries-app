@@ -34,7 +34,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .scroll button{flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="refresh.css?v=29">
+<link rel="stylesheet" href="refresh.css?v=30">
 </head>
 <body>
 
@@ -137,7 +137,7 @@ header .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
       <a href="#alerts">Book-ahead alerts<small>Don’t miss sell-outs</small></a>
       <a href="#more">Book & save<small>Flights, stays, tickets</small></a>
     </div>
-    <details class="sugs crbox" style="margin-top:18px"><summary>💛 Creators Arly recommends <small>(6)</small><span class="sg-o">▾</span></summary>
+    <details class="sugs crbox" style="margin-top:18px"><summary>💛 Creators Arly recommends <small>(5)</small><span class="sg-o">▾</span></summary>
       <p class="muted" style="margin:0 0 10px">Follow them for more Japan tips before and during your trip.</p>
       <div id="crList"></div>
     </details>
@@ -439,12 +439,12 @@ nav a[aria-current=page]{color:var(--green);font-weight:600;background:var(--bg)
 .planbox[open] #tripPick{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
 </style>
 <script src="config.js"></script>
-<script src="web-shim.js?v=29"></script>
+<script src="web-shim.js?v=30"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="i18n.js"></script>
 <script src="i18n-more.js"></script>
-<script src="helpers.js?v=29"></script>
-<script src="near.js?v=29"></script>
+<script src="helpers.js?v=30"></script>
+<script src="near.js?v=30"></script>
 <script src="general.js"></script>
 <script src="tips.js"></script>
 <script src="yen.js"></script>
@@ -663,7 +663,7 @@ const CREATORS=[
 // Add each profile URL when ready; buttons only show for platforms with a URL.
 const SOCIALS=[['Instagram',''],['TikTok',''],['YouTube',''],['Facebook',''],['Threads',''],['X','']];
 function renderSocials(){$('socialRow').innerHTML=SOCIALS.filter(x=>/^https:\/\//.test(x[1])).map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join('')}
-function renderCreators(){$('crList').innerHTML=`<a class="tpl" href="https://t-sml.mtrbio.com/public/smartlink/arlydiaries" target="_blank" rel="noopener"><b>Arly Diaries ↗</b><small>${esc(tc('Calm, cinematic Japan travel and the full itineraries behind this app'))}</small></a>`+CREATORS.map(([c,h,d,u])=>`<a class="tpl" href="${u||'https://www.instagram.com/'+h+'/'}" target="_blank" rel="noopener"><small>${esc(tr(c))}</small><b>${u?'':'@'}${esc(h)} ↗</b><small>${esc(tc(d))}</small></a>`).join('');const L=$('learnList');if(L)L.innerHTML=CREATORS.filter(x=>x[0]==='Learn Japanese').map(([c,h,d,u])=>`<a class="tpl" href="${u||'https://www.instagram.com/'+h+'/'}" target="_blank" rel="noopener"><b>${u?'':'@'}${esc(h)} ↗</b><small>${esc(tc(d))}</small></a>`).join('')}
+function renderCreators(){$('crList').innerHTML=CREATORS.map(([c,h,d,u])=>`<a class="tpl" href="${u||'https://www.instagram.com/'+h+'/'}" target="_blank" rel="noopener"><small>${esc(tr(c))}</small><b>${u?'':'@'}${esc(h)} ↗</b><small>${esc(tc(d))}</small></a>`).join('');const L=$('learnList');if(L)L.innerHTML=CREATORS.filter(x=>x[0]==='Learn Japanese').map(([c,h,d,u])=>`<a class="tpl" href="${u||'https://www.instagram.com/'+h+'/'}" target="_blank" rel="noopener"><b>${u?'':'@'}${esc(h)} ↗</b><small>${esc(tc(d))}</small></a>`).join('')}
 function renderHome(){renderCreators();const card=t=>`<a class="tpl" href="#trips" data-open="${t.id}"><b>${esc(tc(t.name))}</b><small>${esc(tc(t.desc))}</small></a>`;$('tpl').innerHTML=myMode()?TPL.filter(t=>t.mine).map(card).join(''):[['full','Full trip'],['city','City guides from Arly’s first trip'],['short','Short trips']].map(([g,l])=>{const ts=TPL.filter(t=>!t.mine&&(t.grp||'short')===g);if(!ts.length)return '';if(g==='full')return `<div class="tplgrp">${esc(tc(l))}</div>`+ts.map(card).join('');S.openTpl=S.openTpl||{};return `<details class="sugs tplbox" data-tplbox="${g}"${S.openTpl[g]?' open':''}><summary><span>${g==='city'?'🏙️':'🗺️'} ${esc(tc(l))} <small>(${ts.length})</small></span><span class="sg-o">▾</span></summary>`+ts.map(card).join('')+'</details>'}).join('')+(TRIP.length?`<div class="tplgrp">${esc(tc('Arly only'))}</div>`+card(TPL.find(t=>t.mine)):'');$('tpl').querySelectorAll('details.tplbox').forEach(d=>d.addEventListener('toggle',()=>{S.openTpl[d.dataset.tplbox]=d.open}))}
 
 const CH={int:['Temples & shrines','Food','Quiet countryside','Gardens','Shopping','Nature & hikes','Anime & pop culture','Photo spots','Tea','Onsen'],pace:['Relaxed','Balanced','Packed'],budget:['Under $80','$80–200','$200+'],near:['Train station','Konbini','Restaurants','Quiet area','Onsen'],bag:['Carry-on only','One big suitcase','Several bags']};
@@ -948,13 +948,13 @@ function start(d){
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<script src="conv.js?v=29"></script>
-<script src="trip-tools.js?v=29"></script>
-<script src="icons.js?v=29"></script>
-<script src="bookings.js?v=29"></script>
-<script src="ask-arly.js?v=29"></script>
-<script src="reel.js?v=29"></script>
-<script src="refresh.js?v=29"></script>
+<script src="conv.js?v=30"></script>
+<script src="trip-tools.js?v=30"></script>
+<script src="icons.js?v=30"></script>
+<script src="bookings.js?v=30"></script>
+<script src="ask-arly.js?v=30"></script>
+<script src="reel.js?v=30"></script>
+<script src="refresh.js?v=30"></script>
 <div id="bigOv" hidden role="dialog" aria-modal="true" aria-label="Show to staff"><div class="bo-t"></div><div class="bo-j" lang="ja"></div><div class="bo-h"></div><div class="bo-r"></div><div class="bo-m"></div><div class="row"><button class="ghost spk bo-say" data-say=""></button><button class="bo-x"></button></div></div>
 <style>
 .staff{margin-top:12px;border-top:1px solid var(--line,#e6d6c8);padding-top:10px}
