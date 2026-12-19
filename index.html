@@ -731,7 +731,7 @@ function renderCreator(){
  watchInbox();
 }
 
-function phraseHTML(o,speak=true){const m=o[S.lang]||(PHR3[o.en]||[])[LI()-2]||o.meaning||o.en||'';return `<div class="big jp">${esc(o.j??o.japanese)}</div><div class="hira">${esc(o.h??o.hiragana)}</div><div class="rom">${esc(o.r??o.romaji)}</div><div class="mean">${esc(m)}</div>`+`<div class="row" style="margin-top:8px">${speak&&tts?`<button class="ghost spk" data-say="${esc(o.j??o.japanese)}">${tr('🔊 Play')}</button><button class="ghost spk" data-say="${esc(o.j??o.japanese)}" data-slow="1">${tr('🐢 Slow')}</button>`:''}<button class="ghost" data-big="${esc(JSON.stringify([o.j??o.japanese,o.h??o.hiragana,o.r??o.romaji,m]))}">${hl(HX.big)}</button>${o.en?`<button class="ghost" data-savephr="${esc(JSON.stringify({j:o.j,h:o.h,r:o.r,m:{en:o.en,es:o.es,it:o.it,pt:(PHR3[o.en]||[])[0],fr:(PHR3[o.en]||[])[1],de:(PHR3[o.en]||[])[2]}}))}" aria-pressed="${isSaved(o.j)}">${hl(isSaved(o.j)?HX.saved:HX.save)}</button>`:''}</div>`}
+function phraseHTML(o,speak=true){const m=o[S.lang]||(PHR3[o.en]||[])[LI()-2]||o.meaning||o.en||'';return `<div class="big jp">${esc(o.j??o.japanese)}</div><div class="hira">${esc(o.h??o.hiragana)}</div><div class="rom">${esc(o.r??o.romaji)}</div><div class="mean">${esc(m)}</div>`+`<div class="row" style="margin-top:8px">${speak&&canSpeak()?`<button class="ghost spk" data-say="${esc(o.j??o.japanese)}">${tr('🔊 Play')}</button><button class="ghost spk" data-say="${esc(o.j??o.japanese)}" data-slow="1">${tr('🐢 Slow')}</button>`:''}<button class="ghost" data-big="${esc(JSON.stringify([o.j??o.japanese,o.h??o.hiragana,o.r??o.romaji,m]))}">${hl(HX.big)}</button>${o.en?`<button class="ghost" data-savephr="${esc(JSON.stringify({j:o.j,h:o.h,r:o.r,m:{en:o.en,es:o.es,it:o.it,pt:(PHR3[o.en]||[])[0],fr:(PHR3[o.en]||[])[1],de:(PHR3[o.en]||[])[2]}}))}" aria-pressed="${isSaved(o.j)}">${hl(isSaved(o.j)?HX.saved:HX.save)}</button>`:''}</div>`}
 
 function renderPhrases(){
  const sc=[...new Set(P.map(p=>p.s))];
@@ -783,7 +783,7 @@ async function turn(text,who,statusId){
  text=(text||'').trim();if(!text)return;
  const st=$(statusId);
  if(!sample){if(st){const ja=who==='me';const tl=ja?'ja':(S.lang==='pt'?'pt':S.lang||'en');const url=`https://translate.google.com/?sl=${ja?'auto':'ja'}&tl=${tl}&text=${encodeURIComponent(text)}&op=translate`;st.innerHTML=`<span>${esc(tr(window.ARLY_WEB?'AI translation isn’t connected yet. Use Google Translate for now: tap 🔊 there to play it out loud.':'Live translation isn’t available here.'))}</span><br><a class="navbtn" href="${url}" target="_blank" rel="noopener">${esc(tr('Translate & speak with Google Translate ↗'))}</a>`}return}if(st)st.textContent=tr('Translating…');
- try{const o=await interp(text,who);CONVO.push({who,o,heard:text});renderConvo(true);if(who==='me')say(o.japanese)}
+ try{const o=await interp(text,who);CONVO.push({who,o,heard:text});renderConvo(true);if(who==='me')say(o.japanese);else if(o.meaning)sayMe(o.meaning)}
  catch(e){if(st)st.textContent=errMsg(e)}
 }
 async function translate(){const t=$('tx').value;$('go').disabled=true;await turn(t,S.mode==='heard'?'them':'me','status');if(sample){$('status').textContent='';$('tx').value=''}$('go').disabled=false}
@@ -791,7 +791,7 @@ function micBtn(target,label){return `<button class="bigmic" data-mic="${target}
 function renderConvo(scroll){
  if(!CONVO.length){$('out').innerHTML='';return}
  const last=CONVO[CONVO.length-1],reps=Array.isArray(last.o.replies)?last.o.replies.slice(0,3):[];
- let h=CONVO.map(c=>`<div class="card res turn-${c.who}"><span class="tag">${tr(c.who==='them'?'They said':'You said')}</span>${phraseHTML(c.o)}${c.o.tip?`<p class="muted" style="margin:10px 0 0">💡 ${esc(c.o.tip)}</p>`:''}${c.who==='me'&&tts?`<button class="sugbtn" data-say="${esc(c.o.japanese)}" style="margin-top:10px">${tr('🔊 Say it to them')}</button>`:''}</div>`).join('');
+ let h=CONVO.map(c=>`<div class="card res turn-${c.who}"><span class="tag">${tr(c.who==='them'?'They said':'You said')}</span>${phraseHTML(c.o)}${c.o.tip?`<p class="muted" style="margin:10px 0 0">💡 ${esc(c.o.tip)}</p>`:''}${c.who==='me'&&canSpeak()?`<button class="sugbtn" data-say="${esc(c.o.japanese)}" style="margin-top:10px">${tr('🔊 Say it to them')}</button>`:''}${c.who==='them'&&c.o.meaning?`<button class="sugbtn" data-sayme="${esc(c.o.meaning)}" style="margin-top:10px">${tr('🔊 Read it to me')}</button>`:''}</div>`).join('');
  if(last.who==='them'){
   h+=`<div class="card"><h3 style="font-size:24px">${tr('You can reply')}</h3>${reps.map((r,k)=>`<div class="reply res">${phraseHTML(r,false)}<div class="row" style="margin-top:8px"><button class="sugbtn" data-sug="${k}" data-act="say">${tr('🔊 Say this')}</button><button class="ghost sugbtn" data-sug="${k}" data-act="edit">${tr('✏️ Edit')}</button></div></div>`).join('')}
   <span class="fl" style="margin-top:14px">${tr('Or write your own')}</span>${micBtn('myReply','🎙 Speak my reply')}<textarea id="myReply" placeholder="${esc(tr('Write your reply in any language…'))}"></textarea>
@@ -818,6 +818,8 @@ async function scan(file){
 }
 
 function flash(m,ms=3500){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>t.hidden=true,ms)}
+const canSpeak=()=>!!(tts||window.speechSynthesis);
+function sayMe(text){try{const ss=window.speechSynthesis;if(!ss||!text)return;const L={en:'en-US',es:'es-ES',it:'it-IT',pt:'pt-BR',fr:'fr-FR',de:'de-DE'}[S.lang]||'en-US';const u=new SpeechSynthesisUtterance(text);u.lang=L;const v=ss.getVoices().find(x=>x.lang&&x.lang.toLowerCase().startsWith(L.slice(0,2)));if(v)u.voice=v;ss.cancel();ss.speak(u)}catch(e){}}
 function webSay(text,slow){try{const ss=window.speechSynthesis;if(!ss)return false;const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=slow?0.75:1;const v=ss.getVoices().find(x=>/^ja/i.test(x.lang));if(v)u.voice=v;ss.cancel();ss.speak(u);return true}catch(e){return false}}
 async function say(text,slow){if(!text)return;flash(tr('🔊 Playing… No sound? Turn off silent mode and turn up the volume.'));
  if(!tts){if(!webSay(text,slow))flash(tr('Sound isn’t available here. Try opening the app on a computer.'));return}
@@ -843,6 +845,7 @@ document.addEventListener('click',e=>{
  else if(b.id==='bAgain'){$('bOut').innerHTML='';$('bForm').scrollIntoView({behavior:'smooth'})}
  else if(b.dataset.scen){S.scen=b.dataset.scen;renderPhrases()}
  else if(b.dataset.say)say(b.dataset.say,b.dataset.slow);
+ else if(b.dataset.sayme)sayMe(b.dataset.sayme);
  else if(b.dataset.view){setPreview(b.dataset.view==='tester')}
  else if(b.id==='asTesterBtn'){setPreview(true)}
  else if(b.id==='exitPreview'){setPreview(false)}
