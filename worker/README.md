@@ -25,6 +25,7 @@ Fine for a beta with friends; switch to a paid plan before a public launch.
 3. Settings → Variables and Secrets → Add → Secret named `ADMIN_KEY`, with a private password only you know.
 4. Edit code → paste the latest `worker.js` → Deploy.
 5. Open `admin.html` on the web app, enter the ADMIN_KEY, and tap "Unlock the app on this phone".
+6. On the same page, upload the private content file ("Arly Diaries app content.json"). Testers receive the full itineraries, guides, shopping list and tips from the helper; everyone else sees a preview. That file is never stored in this public project.
 
 Until steps 1–2 are done the app stays open for everyone, so nothing breaks while you set it up.
 Optional text variable `MAX_TESTERS` changes the 100 limit.

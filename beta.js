@@ -23,6 +23,7 @@
     start: {en: 'Start exploring', es: 'Empezar a explorar', it: 'Inizia a esplorare', pt: 'Começar a explorar', fr: 'Commencer', de: 'Los geht’s'},
     full: {en: 'The beta is full 💛', es: 'La beta está llena 💛', it: 'La beta è al completo 💛', pt: 'O beta está lotado 💛', fr: 'La bêta est complète 💛', de: 'Die Beta ist voll 💛'},
     fullP: {en: 'All 100 tester spots are taken. You’re on the waitlist, and Arly will email you as soon as the app opens.', es: 'Los 100 lugares ya están ocupados. Estás en la lista de espera y Arly te escribirá en cuanto la app abra.', it: 'Tutti i 100 posti sono occupati. Sei in lista d’attesa e Arly ti scriverà appena l’app apre.', pt: 'As 100 vagas foram preenchidas. Você está na lista de espera e a Arly vai te avisar por e-mail assim que o app abrir.', fr: 'Les 100 places sont prises. Vous êtes sur la liste d’attente et Arly vous écrira dès l’ouverture de l’app.', de: 'Alle 100 Plätze sind vergeben. Du stehst auf der Warteliste, und Arly meldet sich, sobald die App startet.'},
+    look: {en: 'Just look around first', es: 'Solo quiero mirar primero', it: 'Prima voglio solo dare un’occhiata', pt: 'Só quero dar uma olhada primeiro', fr: 'Juste jeter un œil d’abord', de: 'Erst mal nur umsehen'},
     badge: {en: 'Beta tester #{n} · Free forever 💛', es: 'Tester beta #{n} · Gratis para siempre 💛', it: 'Tester beta #{n} · Gratis per sempre 💛', pt: 'Testador(a) beta #{n} · Grátis para sempre 💛', fr: 'Testeur·se bêta n°{n} · Gratuit à vie 💛', de: 'Beta-Tester #{n} · Für immer gratis 💛'}
   };
   const W = k => (T[k] && (T[k][lang()] || T[k].en)) || k;
@@ -37,13 +38,24 @@
       <form id="bgForm" novalidate><label>${W('name')}<input id="bgName" autocomplete="name" required maxlength="80"></label>
       <label>${W('email')}<input id="bgEmail" type="email" inputmode="email" autocomplete="email" required maxlength="120"></label>
       <p class="bgErr" id="bgErr" role="alert"></p><button class="go" id="bgGo">${W('go')}</button></form>
+      <button class="bgLook" id="bgLook">${W('look')}</button>
       <p class="bgSmall">🔒 ${W('priv')}</p><p class="bgSmall">${W('back')}</p>`;
     else if (view === 'yay') body = `<span class="bg-k">${W('k')}</span><h2>${W('yay').replace('{n}', extra)}</h2><p>${W('yayP')}</p><button class="go" id="bgDone">${W('start')}</button>`;
-    else body = `<span class="bg-k">${W('k')}</span><h2>${W('full')}</h2><p>${W('fullP')}</p>`;
+    else body = `<span class="bg-k">${W('k')}</span><h2>${W('full')}</h2><p>${W('fullP')}</p><button class="bgLook" id="bgLook">${W('look')}</button>`;
     el.innerHTML = `<div class="wimg"></div><div class="wbody">${body}</div>`;
   }
   function close() { const el = document.getElementById('betaGate'); if (el) el.remove(); }
-  function lock() { set(KEY, null); set(SPOT, null); if (get('ad-waitlisted')) gate('full'); else gate('join'); }
+  function lock() { const had = get(KEY); set(KEY, null); set(SPOT, null); set('ad-content', null); if (had) location.reload(); else openGate(); }
+  function openGate() { gate(get('ad-waitlisted') ? 'full' : 'join'); }
+  const unlocked = () => !cfg.AI_URL || !!get(KEY);
+  async function loadContent() {
+    const pass = get(KEY); if (!pass || pass === 'open' || !navigator.onLine) return;
+    try {
+      const r = await post({content: pass}); const d = await r.json();
+      if (r.status === 403 && d.error === 'pass') return lock();
+      if (d && d.content) { set('ad-content', d.content); document.dispatchEvent(new CustomEvent('arly-content', {detail: d.content})); }
+    } catch (e) {}
+  }
 
   async function join(e) {
     e.preventDefault();
@@ -53,9 +65,9 @@
     try {
       const r = await post({join: {name, email, lang: lang()}});
       let d = null; try { d = await r.json(); } catch (x) {}
-      if (d && d.pass) { set(KEY, d.pass); set(SPOT, d.spot); set(CHECKED, Date.now()); gate('yay', d.spot); }
-      else if (d && d.full) { set('ad-waitlisted', 1); gate('full'); }
-      else if ((d && d.setup === false) || (r.status === 400 && !(d && d.v >= 5))) { set(KEY, 'open'); close(); } // helper not set up yet: let them in for now
+      if (d && d.pass) { set(KEY, d.pass); set(SPOT, d.spot); set(CHECKED, Date.now()); set('ad-browse', null); gate('yay', d.spot); loadContent(); document.dispatchEvent(new Event('arly-unlocked')); }
+      else if (d && d.full) { set('ad-waitlisted', 1); set('ad-browse', 1); gate('full'); }
+      else if ((d && d.setup === false) || (r.status === 400 && !(d && d.v >= 5))) { set(KEY, 'open'); close(); document.dispatchEvent(new Event('arly-unlocked')); } // helper not set up yet: let them in for now
       else { err.textContent = W('bad'); b.disabled = false; }
     } catch (x) { err.textContent = W('net'); b.disabled = false; }
   }
@@ -80,14 +92,17 @@
   }
 
   document.addEventListener('submit', e => { if (e.target.id === 'bgForm') join(e); });
-  document.addEventListener('click', e => { if (e.target.id === 'bgDone') close(); });
+  document.addEventListener('click', e => {
+    if (e.target.id === 'bgDone') close();
+    if (e.target.id === 'bgLook') { set('ad-browse', 1); close(); document.dispatchEvent(new Event('arly-browse')); }
+  });
   addEventListener('hashchange', () => setTimeout(badge, 60));
 
-  window.arlyBeta = {pass: () => { const p = get(KEY); return p && p !== 'open' ? p : ''; }, lock, spot: () => get(SPOT)};
+  window.arlyBeta = {pass: () => { const p = get(KEY); return p && p !== 'open' ? p : ''; }, lock, spot: () => get(SPOT), unlocked, open: openGate, waitlisted: () => !!get('ad-waitlisted')};
   if (!cfg.AI_URL) return; // no helper configured: nothing to check
   const boot = () => {
-    if (!get(KEY)) gate(get('ad-waitlisted') ? 'full' : 'join');
-    else recheck();
+    if (!get(KEY)) { if (!get('ad-browse')) openGate(); }
+    else { recheck(); loadContent(); }
     setTimeout(badge, 300);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

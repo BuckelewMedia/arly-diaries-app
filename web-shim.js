@@ -11,6 +11,7 @@
     if (!cfg.AI_URL) return null;
     return {
       async json(prompt, opts) {
+        if (window.arlyTeaser && arlyTeaser.locked()) { arlyTeaser.sheet(); throw Object.assign(new Error('Claim your free beta spot to use Arly AI'), {code: 'ai_pass'}); }
         const images = opts && opts.images && opts.images.length ? await Promise.all(opts.images.slice(0, 3).map(toJpeg)) : undefined;
         const r = await fetch(cfg.AI_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt, fast: !!(opts && opts.fast), audio: (opts && opts.audio) || undefined, images, pass: window.arlyBeta ? arlyBeta.pass() : undefined})});
         let d = null; try { d = await r.json(); } catch (e) {}
@@ -48,7 +49,7 @@
   window.arlyVoice = {
     stop() { try { playing && playing.stop(); } catch (e) {} playing = null; },
     async speak(text, lang) {
-      if (!cfg.AI_URL || !text || window.ARLY_NO_NATURAL) return false;
+      if (!cfg.AI_URL || !text || window.ARLY_NO_NATURAL || (window.arlyTeaser && arlyTeaser.locked())) return false;
       unlock(); if (!actx) return false;
       const key = lang + '|' + text;
       try {

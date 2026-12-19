@@ -36,7 +36,7 @@ export default {
       if (b.audio && typeof b.audio.data === 'string' && /^audio\/[a-z0-9.+-]+$/i.test(b.audio.mime || '') && b.audio.data.length < 3000000) audio = {data: b.audio.data, mime: b.audio.mime};
     } catch (e) {}
     // Beta testers: join, check, owner list. Without the TESTERS storage the app stays open (setup not finished).
-    if (body && (body.join || body.check || body.admin)) return beta(body, env, cors);
+    if (body && (body.join || body.check || body.admin || body.content)) return beta(body, env, cors);
     if (env.TESTERS) {
       const pass = String(body.pass || '');
       const isOwner = env.ADMIN_KEY && pass === env.ADMIN_KEY;
@@ -88,6 +88,13 @@ async function beta(b, env, cors) {
     const t = await KV.get('t:' + pass, 'json');
     return json(t ? {ok: true, spot: t.n, v: 5} : {ok: false, v: 5}, 200, cors);
   }
+  if (b.content) {
+    // The full itineraries, guides, shopping list and tips: only for testers (or the owner).
+    const pass = String(b.content), owner = env.ADMIN_KEY && pass === env.ADMIN_KEY;
+    if (!owner && !(await KV.get('t:' + pass))) return json({error: 'pass', v: 5}, 403, cors);
+    const c = await KV.get('content', 'json');
+    return json({content: c || null, v: 5}, 200, cors);
+  }
   if (b.join) {
     const name = String(b.join.name || '').trim().slice(0, 80), email = String(b.join.email || '').trim().toLowerCase().slice(0, 120);
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({error: 'details', v: 5}, 400, cors);
@@ -108,6 +115,13 @@ async function beta(b, env, cors) {
   }
   if (b.admin) {
     if (!env.ADMIN_KEY || String(b.admin.key || '') !== env.ADMIN_KEY) return json({error: 'key', v: 5}, 403, cors);
+    if (b.admin.upload) {
+      const u = b.admin.upload;
+      if (!u || typeof u !== 'object' || !Array.isArray(u.TRIP_GEN) || !u.GUIDES || !Array.isArray(u.SHOP) || !Array.isArray(u.TIPS)) return json({error: 'That file doesn’t look like the app content file.', v: 5}, 400, cors);
+      u.uploaded = Date.now();
+      await KV.put('content', JSON.stringify(u));
+      return json({ok: true, days: u.TRIP_GEN.length, guides: Object.keys(u.GUIDES).length, shop: u.SHOP.length, tips: u.TIPS.length, v: 5}, 200, cors);
+    }
     if (b.admin.remove) {
       const t = await KV.get('t:' + b.admin.remove, 'json');
       if (t) { await KV.delete('t:' + b.admin.remove); await KV.delete('e:' + t.email); const a = parseInt(await KV.get('active') || '1', 10); await KV.put('active', String(Math.max(0, a - 1))); }
@@ -116,7 +130,8 @@ async function beta(b, env, cors) {
     const all = async prefix => { let out = [], cursor; do { const r = await KV.list({prefix, cursor}); out = out.concat(r.keys); cursor = r.list_complete ? null : r.cursor; } while (cursor); return out; };
     const testers = (await all('t:')).map(k => ({pass: k.name.slice(2), ...(k.metadata || {})})).sort((a, b) => a.n - b.n);
     const waitlist = (await all('w:')).map(k => k.metadata || {email: k.name.slice(2)}).sort((a, b) => a.ts - b.ts);
-    return json({max: MAX, given: testers.length, testers, waitlist, v: 5}, 200, cors);
+    const c = await KV.get('content', 'json');
+    return json({max: MAX, given: testers.length, content: c ? {uploaded: c.uploaded, ver: c.ver || ''} : null, testers, waitlist, v: 5}, 200, cors);
   }
 }
 function json(obj, status, headers) {
