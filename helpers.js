@@ -161,12 +161,14 @@ function staffBlockHTML(kind, idx) {
 function renderSaved() {
   const el = document.getElementById('savedPhr'); if (!el) return;
   const a = savedPhr();
+  const ss = document.getElementById('sumSaved'); if (ss) ss.textContent = '⭐ ' + hl(HX.myH) + (a.length ? ' (' + a.length + ')' : '');
   el.innerHTML = `<h2 style="font-size:30px;margin-top:24px">${hl(HX.myH)}</h2>` + (a.length ? a.map(c => `<div class="sc">${`<div class="sc-j">${esc(c.j)}</div><div class="sc-h">${esc(c.h)}</div><div class="sc-r">${esc(c.r)}</div><div class="sc-m">${esc(hl(c.m))}</div>`}<div class="row"><button class="ghost spk" data-say="${esc(c.j)}">${hl(HX.play)}</button><button class="ghost" data-big="${esc(JSON.stringify([c.j, c.h, c.r, hl(c.m)]))}">${hl(HX.big)}</button><button class="ghost" data-unsave="${esc(c.j)}">${hl(HX.remove)}</button></div></div>`).join('') : `<p class="muted">${hl(HX.myEmpty)}</p>`);
 }
 
 function renderPron() {
   const el = document.getElementById('pronCard'); if (!el) return;
   const p = PRON[S.lang] || PRON.en;
+  const sp = document.getElementById('sumPron'); if (sp) sp.textContent = '🗣️ ' + p.t;
   el.innerHTML = `<b>🗣️ ${esc(p.t)}</b><p style="margin:6px 0 0">${esc(p.b)}</p>`;
 }
 
@@ -175,6 +177,7 @@ function renderAllergy() {
   const pick = (() => { try { return JSON.parse(localStorage.getItem('arly-allergy') || '{}'); } catch (e) { return {}; } })();
   const chip = (x, grp) => `<button class="chip" data-allergy="${x.k}" aria-pressed="${!!pick[x.k]}">${esc(hl(x.m))}</button>`;
   const A = ALLERGENS.filter(x => pick[x.k]), D = DIETS.filter(x => pick[x.k]);
+  const sa = document.getElementById('sumAllergy'); if (sa) sa.textContent = '🍽️ ' + hl(HX.allH);
   let out = '';
   if (A.length || D.length) {
     const J = [], H = [], R = [], M = [];

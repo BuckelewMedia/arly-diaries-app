@@ -284,17 +284,15 @@ textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:1
       <p class="sample" id="micSoon">🎙 Coming in the final app: tap Listen and the app hears the speaker directly, on iPhone and Android, with no keyboard needed. In this prototype, use your keyboard’s microphone.</p>
     </div>
     <div id="out"></div>
-    <style>.bigmic{width:100%;min-height:56px;font-size:18px;margin-bottom:10px;background:var(--accent)}.bigmic[data-on="1"]{background:var(--brown)}.turn-me{border-left:4px solid var(--green)}.turn-them{border-left:4px solid var(--accent)}.sugbtn{min-height:40px;padding:0 14px;font-size:14px}.sugs{background:var(--card,#fffaf3);border:1px solid var(--line);border-radius:16px;padding:0 14px;margin:0 0 12px}.sugs>summary{list-style:none;cursor:pointer;padding:14px 0;font-weight:600;color:var(--brown);display:flex;align-items:center;gap:6px}.sugs>summary::-webkit-details-marker{display:none}.sugs>summary small{font-weight:400;opacity:.7}.sugs .sg-o{margin-left:auto;transition:transform .2s}.sugs[open] .sg-o{transform:rotate(180deg)}.sugs[open]{padding-bottom:14px}.sugs.earlier .card{margin:10px 0 0}.nextturn{display:flex;align-items:center;gap:8px;margin:0 0 12px}.nextturn span{font-size:14px;color:var(--muted,#7a6f66);margin-right:auto}.nextturn .cv{flex-direction:row;display:inline-flex;min-height:44px;padding:0 16px;font-size:15px;border-radius:999px}</style>
-    <div class="card pron" id="pronCard"></div>
-    <h2 style="font-size:30px;margin-top:24px">Phrasebook</h2>
-    <p class="muted">Works anytime. Tap a scenario.</p>
-    <div class="scroll modes" id="scen" role="group" aria-label="Scenario"></div>
-    <div class="card" id="phrases"></div>
-    <div id="savedPhr"></div>
-    <div class="card" id="allergyCard"></div>
-    <h2 style="font-size:30px;margin-top:24px">Keep learning</h2>
-    <p class="muted">Classes, practice partners and teachers Arly recommends.</p>
-    <div id="learnList"></div>
+    <style>.bigmic{width:100%;min-height:56px;font-size:18px;margin-bottom:10px;background:var(--accent)}.bigmic[data-on="1"]{background:var(--brown)}.turn-me{border-left:4px solid var(--green)}.turn-them{border-left:4px solid var(--accent)}.sugbtn{min-height:40px;padding:0 14px;font-size:14px}.sugs{background:var(--card,#fffaf3);border:1px solid var(--line);border-radius:16px;padding:0 14px;margin:0 0 12px}.sugs>summary{list-style:none;cursor:pointer;padding:14px 0;font-weight:600;color:var(--brown);display:flex;align-items:center;gap:6px}.sugs>summary::-webkit-details-marker{display:none}.sugs>summary small{font-weight:400;opacity:.7}.sugs .sg-o{margin-left:auto;transition:transform .2s}.sugs[open] .sg-o{transform:rotate(180deg)}.sugs[open]{padding-bottom:14px}.sugs.earlier .card{margin:10px 0 0}.nextturn{display:flex;align-items:center;gap:8px;margin:0 0 12px}.nextturn span{font-size:14px;color:var(--muted,#7a6f66);margin-right:auto}.fold>h2:first-child,.fold>h2:first-child+p.muted{display:none}#pronCard>b:first-child{display:none}.phrcat .phr{border-top:1px solid var(--line);padding:12px 0 0;margin-top:12px}.nextturn .cv{flex-direction:row;display:inline-flex;min-height:44px;padding:0 16px;font-size:15px;border-radius:999px}</style>
+    <h2 style="font-size:26px;margin-top:28px">Phrasebook & helpers</h2>
+    <p class="muted">Works anytime, even offline. Tap a topic to open it.</p>
+    <div id="scen" hidden></div>
+    <div id="phrases"></div>
+    <details class="sugs"><summary><span id="sumSaved">⭐ My saved phrases</span><span class="sg-o">▾</span></summary><div id="savedPhr" class="fold"></div></details>
+    <details class="sugs"><summary><span id="sumAllergy">🍽️ Food allergy card</span><span class="sg-o">▾</span></summary><div id="allergyCard" class="fold"></div></details>
+    <details class="sugs"><summary><span id="sumPron">🗣️ How to read romaji</span><span class="sg-o">▾</span></summary><div class="fold" id="pronCard"></div></details>
+    <details class="sugs"><summary><span>🎓 Keep learning</span><span class="sg-o">▾</span></summary><p class="muted" style="margin-top:0">Classes, practice partners and teachers Arly recommends.</p><div id="learnList"></div></details>
   </div>
 </main>
 
@@ -735,9 +733,10 @@ function renderCreator(){
 function phraseHTML(o,speak=true){const m=o[S.lang]||(PHR3[o.en]||[])[LI()-2]||o.meaning||o.en||'';return `<div class="big jp">${esc(o.j??o.japanese)}</div><div class="hira">${esc(o.h??o.hiragana)}</div><div class="rom">${esc(o.r??o.romaji)}</div><div class="mean">${esc(m)}</div>`+`<div class="row" style="margin-top:8px">${speak&&canSpeak()?`<button class="ghost spk" data-say="${esc(o.j??o.japanese)}">${tr('🔊 Play')}</button><button class="ghost spk" data-say="${esc(o.j??o.japanese)}" data-slow="1">${tr('🐢 Slow')}</button>`:''}<button class="ghost" data-big="${esc(JSON.stringify([o.j??o.japanese,o.h??o.hiragana,o.r??o.romaji,m]))}">${hl(HX.big)}</button>${o.en?`<button class="ghost" data-savephr="${esc(JSON.stringify({j:o.j,h:o.h,r:o.r,m:{en:o.en,es:o.es,it:o.it,pt:(PHR3[o.en]||[])[0],fr:(PHR3[o.en]||[])[1],de:(PHR3[o.en]||[])[2]}}))}" aria-pressed="${isSaved(o.j)}">${hl(isSaved(o.j)?HX.saved:HX.save)}</button>`:''}</div>`}
 
 function renderPhrases(){
- const sc=[...new Set(P.map(p=>p.s))];
- $('scen').innerHTML=sc.map(s=>`<button data-scen="${s}" aria-pressed="${s===S.scen}">${tr(s)}</button>`).join('');
- $('phrases').innerHTML=P.filter(p=>p.s===S.scen).map(p=>`<div class="phr res"><span class="tag">${tr(p.they?'They may say':'You say')}</span>${phraseHTML(p)}</div>`).join('');
+ const sc=[...new Set(P.map(p=>p.s))];S.openScen=S.openScen||{};
+ const ico={Train:'🚆',Food:'🍜',Shopping:'🛍️',Help:'🆘',Bus:'🚌',Hotel:'🏨',Temple:'⛩️',Taxi:'🚕',Basics:'👋',Emergency:'🚑'};
+ $('phrases').innerHTML=sc.map(s=>{const list=P.filter(p=>p.s===s);return `<details class="sugs phrcat" data-scenbox="${esc(s)}"${S.openScen[s]?' open':''}><summary>${ico[s]||'💬'} ${tr(s)} <small>(${list.length})</small><span class="sg-o">▾</span></summary>${list.map(p=>`<div class="phr res"><span class="tag">${tr(p.they?'They may say':'You say')}</span>${phraseHTML(p)}</div>`).join('')}</details>`}).join('');
+ $('phrases').querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{S.openScen[d.dataset.scenbox]=d.open}));
 }
 
 const AL=()=>[...(isOwner?ALERTS:[]),...(store.get('genOn',false)?GEN_ALERTS:[])];
