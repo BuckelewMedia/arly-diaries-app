@@ -29,7 +29,7 @@
     } catch (e) {}
   }
   function rerender() {
-    try { window.__trip && __trip.render(); } catch (e) {}
+    try { if (window.__rerender) __rerender(); else if (window.__trip) __trip.render(); } catch (e) {}
     try { dispatchEvent(new HashChangeEvent('hashchange')); } catch (e) {}
     try { window.renderToday && renderToday(); } catch (e) {}
   }
