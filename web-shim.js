@@ -12,7 +12,7 @@
     return {
       async json(prompt, opts) {
         if (opts && opts.images && opts.images.length) throw Object.assign(new Error('Photos need the full app'), {code: 'unsupported'});
-        const r = await fetch(cfg.AI_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt})});
+        const r = await fetch(cfg.AI_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt, fast: !!(opts && opts.fast)})});
         let d = null; try { d = await r.json(); } catch (e) {}
         if (!r.ok) throw Object.assign(new Error((d && d.error) || ('AI service error ' + r.status)), {code: 'ai_' + r.status});
         if (d && d.error) throw new Error(d.error);

@@ -284,7 +284,7 @@ textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:1
       <p class="sample" id="micSoon">🎙 Coming in the final app: tap Listen and the app hears the speaker directly, on iPhone and Android, with no keyboard needed. In this prototype, use your keyboard’s microphone.</p>
     </div>
     <div id="out"></div>
-    <style>.bigmic{width:100%;min-height:56px;font-size:18px;margin-bottom:10px;background:var(--accent)}.bigmic[data-on="1"]{background:var(--brown)}.turn-me{border-left:4px solid var(--green)}.turn-them{border-left:4px solid var(--accent)}.sugbtn{min-height:40px;padding:0 14px;font-size:14px}</style>
+    <style>.bigmic{width:100%;min-height:56px;font-size:18px;margin-bottom:10px;background:var(--accent)}.bigmic[data-on="1"]{background:var(--brown)}.turn-me{border-left:4px solid var(--green)}.turn-them{border-left:4px solid var(--accent)}.sugbtn{min-height:40px;padding:0 14px;font-size:14px}.sugs{background:var(--card,#fffaf3);border:1px solid var(--line);border-radius:16px;padding:0 14px;margin:0 0 12px}.sugs>summary{list-style:none;cursor:pointer;padding:14px 0;font-weight:600;color:var(--brown);display:flex;align-items:center;gap:6px}.sugs>summary::-webkit-details-marker{display:none}.sugs>summary small{font-weight:400;opacity:.7}.sugs .sg-o{margin-left:auto;transition:transform .2s}.sugs[open] .sg-o{transform:rotate(180deg)}.sugs[open]{padding-bottom:14px}.sugs.earlier .card{margin:10px 0 0}.nextturn{display:flex;align-items:center;gap:8px;margin:0 0 12px}.nextturn span{font-size:14px;color:var(--muted,#7a6f66);margin-right:auto}.nextturn .cv{flex-direction:row;display:inline-flex;min-height:44px;padding:0 16px;font-size:15px;border-radius:999px}</style>
     <div class="card pron" id="pronCard"></div>
     <h2 style="font-size:30px;margin-top:24px">Phrasebook</h2>
     <p class="muted">Works anytime. Tap a scenario.</p>
@@ -775,16 +775,24 @@ function rules(){return `The learner reads ${LANG[S.lang]} and is learning Japan
 
 let CONVO=[],micTarget='tx',micWas=false;
 async function interp(text,who){
- const task=who==='them'?`A Japanese speaker just said this to a traveler (it may be imperfect speech-to-text): "${text}". Translate it. Then give 3 short, polite replies the traveler could say back.`:`The traveler wants to say this to a Japanese person: "${text}". If it is already Japanese, keep its meaning and make it natural and polite. Give the best natural Japanese way to say it. Then give 3 short replies the Japanese person is likely to answer with.`;
- const prompt=`You are a kind interpreter for a traveler in Japan. ${task}\n${rules()}\nAlso add "tip": one short sentence in ${LANG[S.lang]} on politeness or context, or "" if none.\nReturn only JSON: {"japanese":"","hiragana":"","romaji":"","meaning":"","tip":"","replies":[{"japanese":"","hiragana":"","romaji":"","meaning":""}]}`;
- return sample.json(prompt,{modelTier:'default'});
+ // Step 1 (fast): just the translation, so it can be spoken right away.
+ const task=who==='them'?`A Japanese speaker just said this to a traveler (it may be imperfect speech-to-text): "${text}". Translate it.`:`The traveler wants to say this to a Japanese person: "${text}". If it is already Japanese, keep its meaning and make it natural and polite. Give the best natural, polite Japanese way to say it.`;
+ const prompt=`You are a kind interpreter for a traveler in Japan. ${task}\n${rules()}\nReturn only JSON: {"japanese":"","hiragana":"","romaji":"","meaning":""}`;
+ return sample.json(prompt,{modelTier:'default',fast:true});
+}
+async function moreFor(c){
+ // Step 2 (in the background): a politeness tip and likely replies.
+ const who=c.who,o=c.o;
+ const task=who==='them'?`A Japanese speaker said to a traveler: "${o.japanese}" (meaning: "${o.meaning}"). Give 3 short, polite replies the traveler could say back.`:`A traveler just said to a Japanese person: "${o.japanese}" (meaning: "${o.meaning}"). Give 3 short replies the Japanese person is likely to answer with.`;
+ const prompt=`You are a kind interpreter for a traveler in Japan. ${task}\n${rules()}\nAlso add "tip": one short sentence in ${LANG[S.lang]} on politeness or context, or "" if none.\nReturn only JSON: {"tip":"","replies":[{"japanese":"","hiragana":"","romaji":"","meaning":""}]}`;
+ try{const m=await sample.json(prompt,{modelTier:'default',fast:true});if(m){if(m.tip)o.tip=m.tip;if(Array.isArray(m.replies))o.replies=m.replies;if(CONVO[CONVO.length-1]===c){const op=[...document.querySelectorAll('#out details')].map(d=>d.open);renderConvo(false);document.querySelectorAll('#out details').forEach((d,i)=>{if(op[i])d.open=true})}}}catch(e){}
 }
 function errMsg(e){if(window.ARLY_WEB&&e&&e.message&&/AI service error|AI key|Not allowed|Failed to fetch|Load failed/.test(e.message))return tr('Translation didn’t work.')+' ('+e.message+')';return e?.code==='rate_limited'?'Too many requests. Wait a moment and try again.':e?.code==='not_granted'?'Live translation is turned off for this page. The phrasebook still works.':'That didn’t work. Try again.'}
 async function turn(text,who,statusId){
  text=(text||'').trim();if(!text)return;
  const st=$(statusId);
  if(!sample){if(st)st.textContent=tr(window.ARLY_WEB?'Live translation is almost ready: Arly is connecting the AI. Until then, use the phrasebook and staff cards below.':'Live translation isn’t available here.');return}if(st)st.textContent=tr('Translating…');
- try{const o=await interp(text,who);CONVO.push({who,o,heard:text});renderConvo(true);if(who==='me')say(o.japanese);else if(o.meaning)sayMe(o.meaning)}
+ try{const o=await interp(text,who);const c={who,o,heard:text};CONVO.push(c);renderConvo(true);if(st)st.textContent='';if(who==='me')say(o.japanese);else if(o.meaning)sayMe(o.meaning);moreFor(c)}
  catch(e){const m=errMsg(e);if(st)st.textContent=m;flash(m,9000)}
 }
 async function translate(){const t=$('tx').value;$('go').disabled=true;await turn(t,S.mode==='heard'?'them':'me','status');if(sample&&CONVO.length&&CONVO[CONVO.length-1].heard===t.trim()){$('status').textContent='';$('tx').value=''}$('go').disabled=false}
@@ -792,18 +800,23 @@ function micBtn(target,label){return `<button class="bigmic" data-mic="${target}
 function renderConvo(scroll){
  if(!CONVO.length){$('out').innerHTML='';return}
  const last=CONVO[CONVO.length-1],reps=Array.isArray(last.o.replies)?last.o.replies.slice(0,3):[];
- let h=CONVO.map(c=>`<div class="card res turn-${c.who}"><span class="tag">${tr(c.who==='them'?'They said':'You said')}</span>${phraseHTML(c.o)}${c.o.tip?`<p class="muted" style="margin:10px 0 0">💡 ${esc(c.o.tip)}</p>`:''}${c.who==='me'&&canSpeak()?`<button class="sugbtn" data-say="${esc(c.o.japanese)}" style="margin-top:10px">${tr('🔊 Say it to them')}</button>`:''}${c.who==='them'&&c.o.meaning?`<button class="sugbtn" data-sayme="${esc(c.o.meaning)}" style="margin-top:10px">${tr('🔊 Read it to me')}</button>`:''}</div>`).join('');
+ const card=c=>`<div class="card res turn-${c.who}"><span class="tag">${tr(c.who==='them'?'They said':'You said')}</span>${phraseHTML(c.o)}${c.o.tip?`<p class="muted" style="margin:10px 0 0">💡 ${esc(c.o.tip)}</p>`:''}${c.who==='me'&&canSpeak()?`<button class="sugbtn" data-say="${esc(c.o.japanese)}" style="margin-top:10px">${tr('🔊 Say it to them')}</button>`:''}${c.who==='them'&&c.o.meaning?`<button class="sugbtn" data-sayme="${esc(c.o.meaning)}" style="margin-top:10px">${tr('🔊 Read it to me')}</button>`:''}</div>`;
+ // Newest translation first, right under the Translate button, so nothing jumps.
+ let h=`<div id="latestTurn">${card(last)}</div>`;
+ h+=`<div class="nextturn"><span>${tr('Next turn')}</span><button class="cv cv-me" data-conv="me">🎙 ${tr('Me')}</button><button class="cv cv-them" data-conv="them">🎙 ${tr('Them')}</button></div>`;
  if(last.who==='them'){
-  h+=`<div class="card"><h3 style="font-size:24px">${tr('You can reply')}</h3>${reps.map((r,k)=>`<div class="reply res">${phraseHTML(r,false)}<div class="row" style="margin-top:8px"><button class="sugbtn" data-sug="${k}" data-act="say">${tr('🔊 Say this')}</button><button class="ghost sugbtn" data-sug="${k}" data-act="edit">${tr('✏️ Edit')}</button></div></div>`).join('')}
+  h+=`<details class="sugs"><summary>💬 ${tr('Reply ideas')} <small>${reps.length?'('+reps.length+')':tr('loading…')}</small><span class="sg-o">▾</span></summary>${reps.map((r,k)=>`<div class="reply res">${phraseHTML(r,false)}<div class="row" style="margin-top:8px"><button class="sugbtn" data-sug="${k}" data-act="say">${tr('🔊 Say this')}</button><button class="ghost sugbtn" data-sug="${k}" data-act="edit">${tr('✏️ Edit')}</button></div></div>`).join('')}
   <span class="fl" style="margin-top:14px">${tr('Or write your own')}</span>${micBtn('myReply','🎙 Speak my reply')}<textarea id="myReply" placeholder="${esc(tr('Write your reply in any language…'))}"></textarea>
-  <div class="row" style="margin-top:8px"><button id="sendMine">${tr('Translate & say it')}</button></div><p class="muted" id="cStatus"></p></div>`;
+  <div class="row" style="margin-top:8px"><button id="sendMine">${tr('Translate & say it')}</button></div><p class="muted" id="cStatus"></p></details>`;
  }else{
-  h+=`<div class="card"><h3 style="font-size:24px">${tr('They may answer')}</h3>${reps.map(r=>`<div class="reply res">${phraseHTML(r,false)}</div>`).join('')}
+  h+=`<details class="sugs"><summary>💬 ${tr('What they may answer')} <small>${reps.length?'('+reps.length+')':tr('loading…')}</small><span class="sg-o">▾</span></summary>${reps.map(r=>`<div class="reply res">${phraseHTML(r,false)}</div>`).join('')}
   <span class="fl" style="margin-top:14px">${tr('Their answer')}</span>${micBtn('theirReply','🎙 Listen to their answer')}<textarea id="theirReply" placeholder="${esc(tr('Type what they said…'))}"></textarea>
-  <div class="row" style="margin-top:8px"><button id="sendTheirs">${tr('Translate')}</button></div><p class="muted" id="cStatus"></p></div>`;
+  <div class="row" style="margin-top:8px"><button id="sendTheirs">${tr('Translate')}</button></div><p class="muted" id="cStatus"></p></details>`;
  }
+ if(CONVO.length>1)h+=`<details class="sugs earlier"><summary>🕘 ${tr('Earlier in this conversation')} <small>(${CONVO.length-1})</small><span class="sg-o">▾</span></summary>${CONVO.slice(0,-1).reverse().map(card).join('')}</details>`;
  h+=`<button class="ghost" id="clearConvo" style="margin:4px 0 12px">${tr('Clear conversation')}</button>`;
- $('out').innerHTML=h;if(scroll)$('out').lastElementChild.previousElementSibling.scrollIntoView({behavior:'smooth',block:'start'});
+ $('out').innerHTML=h;
+ if(scroll){const el=$('latestTurn');const r=el.getBoundingClientRect();if(r.top<0||r.top>innerHeight*0.6)el.scrollIntoView({behavior:'smooth',block:'start'})}
 }
 function showResult(o,mode){CONVO.push({who:mode==='say'?'me':'them',o});renderConvo(true)}
 

@@ -4,6 +4,7 @@
 //   GEMINI_API_KEY  (secret)  your free key from https://aistudio.google.com/apikey
 //   ALLOWED_ORIGIN  (text)    https://buckelewmedia.github.io
 //   GEMINI_MODEL    (text)    optional, defaults to gemini-4-hydrogen
+//   GEMINI_FAST_MODEL (text)  optional, for live conversation; defaults to gemini-flash-lite-latest
 // Prefer Claude? Add the secret ANTHROPIC_API_KEY instead (from https://console.anthropic.com).
 // Claude is pay-per-use (no free plan); if both keys are set, Claude is used.
 //   CLAUDE_MODEL    (text)    optional, defaults to claude-haiku-5-5
@@ -21,27 +22,32 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, {headers: cors});
     if (request.method !== 'POST' || !ok) return json({error: 'Not allowed'}, 403, cors);
 
-    let prompt = '';
-    try { prompt = String((await request.json()).prompt || ''); } catch (e) {}
+    let prompt = '', fast = false;
+    try { const b = await request.json(); prompt = String(b.prompt || ''); fast = !!b.fast; } catch (e) {}
     if (!prompt || prompt.length > 12000) return json({error: 'Bad request'}, 400, cors);
     if (env.ANTHROPIC_API_KEY) return claude(prompt, env, cors);
     if (!env.GEMINI_API_KEY) return json({error: 'AI key not set'}, 500, cors);
 
-    // Try the chosen model first, then Google's always-current Flash names.
-    const models = [env.GEMINI_MODEL || 'gemini-4-hydrogen', 'gemini-flash-latest', 'gemini-2.5-flash'];
+    // Fast turns (live conversation) use Google's quickest model with thinking switched off.
+    const main = [env.GEMINI_MODEL || 'gemini-4-hydrogen', 'gemini-flash-latest', 'gemini-2.5-flash'];
+    const models = fast ? [env.GEMINI_FAST_MODEL || 'gemini-flash-lite-latest', ...main] : main;
+    const thinking = fast ? [{thinkingLevel: 'minimal'}, {thinkingBudget: 0}, null] : [null];
     let r, why = '';
-    for (const model of models) {
-      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY.trim()},
-        body: JSON.stringify({
-          contents: [{role: 'user', parts: [{text: prompt}]}],
-          generationConfig: {responseMimeType: 'application/json', temperature: 0.3}
-        })
-      });
-      if (r.ok) break;
-      try { const e = await r.json(); why = (e.error && (e.error.status + ': ' + e.error.message)) || ''; } catch (e) {}
-      if (r.status !== 404) break; // only a missing model is worth trying the next name
+    outer: for (const model of models) {
+      for (const tc of thinking) {
+        const generationConfig = {responseMimeType: 'application/json', temperature: 0.3};
+        if (tc) generationConfig.thinkingConfig = tc;
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY.trim()},
+          body: JSON.stringify({contents: [{role: 'user', parts: [{text: prompt}]}], generationConfig})
+        });
+        if (r.ok) break outer;
+        try { const e = await r.json(); why = (e.error && (e.error.status + ': ' + e.error.message)) || ''; } catch (e) {}
+        if (r.status === 400 && tc) continue; // this model doesn't take that thinking setting; try the next one
+        if (r.status === 404 || r.status === 400) continue outer; // model name not available; try the next model
+        break outer;
+      }
     }
     if (!r.ok) return json({error: 'AI service error ' + r.status + (why ? ' (' + why.slice(0, 300) + ')' : '')}, 502, cors);
     const data = await r.json();
