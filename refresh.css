@@ -117,3 +117,5 @@ body.aa-hide .aa-fab{display:none}
 
 /* Reel */
 #reelSheet canvas{width:100%;max-width:270px;aspect-ratio:9/16;border-radius:16px;display:block;margin:10px auto;background:#1d1712}
+
+.td-build{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.td-build span{font-size:14px;color:var(--soft)}.tdbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--green);font-weight:600}
