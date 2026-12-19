@@ -3,7 +3,7 @@
 // Settings (Cloudflare dashboard → Worker → Settings → Variables):
 //   GEMINI_API_KEY  (secret)  your free key from https://aistudio.google.com/apikey
 //   ALLOWED_ORIGIN  (text)    https://buckelewmedia.github.io
-//   GEMINI_MODEL    (text)    optional, defaults to gemini-2.5-flash
+//   GEMINI_MODEL    (text)    optional, defaults to gemini-4-hydrogen
 // Prefer Claude? Add the secret ANTHROPIC_API_KEY instead (from https://console.anthropic.com).
 // Claude is pay-per-use (no free plan); if both keys are set, Claude is used.
 //   CLAUDE_MODEL    (text)    optional, defaults to claude-haiku-5-5
@@ -27,7 +27,7 @@ export default {
     if (env.ANTHROPIC_API_KEY) return claude(prompt, env, cors);
     if (!env.GEMINI_API_KEY) return json({error: 'AI key not set'}, 500, cors);
 
-    const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const model = env.GEMINI_MODEL || 'gemini-4-hydrogen';
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: {'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY},
