@@ -34,7 +34,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .scroll button{flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="refresh.css?v=27">
+<link rel="stylesheet" href="refresh.css?v=28">
 </head>
 <body>
 
@@ -226,15 +226,7 @@ header .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 <main id="hub" class="view" hidden><div class="wrap" id="hubWrap"></div></main>
 <main id="trips" class="view" hidden>
   <div class="hero">
-    <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="400" height="220" fill="#f3dfd5"/>
-      <circle cx="300" cy="70" r="34" fill="#f8efe6"/>
-      <path d="M0 150 L70 95 L130 135 L200 70 L270 128 L330 92 L400 140 V220 H0Z" fill="#a9b79b"/>
-      <path d="M0 175 L90 135 L170 168 L250 128 L330 160 L400 140 V220 H0Z" fill="#7f9273"/>
-      <path d="M0 200 Q200 182 400 198 V220 H0Z" fill="#5d7254"/>
-      <g fill="#b0483f"><rect x="150" y="98" width="100" height="10" rx="3"/><rect x="158" y="114" width="84" height="7"/><rect x="166" y="104" width="9" height="96"/><rect x="225" y="104" width="9" height="96"/><rect x="196" y="108" width="8" height="13"/></g>
-      <rect x="144" y="92" width="112" height="7" rx="3" fill="#2e251e"/>
-    </svg>
+    <img class="trip-photo" src="trip-kinkakuji.jpg" alt="Kinkaku-ji, the Golden Pavilion in Kyoto, photographed by Arly" width="1400" height="788" decoding="async">
     <div class="wrap">
       <details class="planbox" id="planBox"><summary><div class="pl-top"><div><div class="pl-k">You’re viewing</div><b id="planName"></b></div><span class="pl-btn"><span class="pl-o">See all itineraries ▾</span><span class="pl-x">Close ▴</span></span></div><div class="pl-hint">Tap to see Arly’s city guides for Osaka, Kyoto and Tokyo, plus short trips</div></summary><div id="tripPick" role="group" aria-label="Choose a trip"></div></details>
       <div class="area" id="tripArea"></div>
@@ -447,12 +439,12 @@ nav a[aria-current=page]{color:var(--green);font-weight:600;background:var(--bg)
 .planbox[open] #tripPick{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
 </style>
 <script src="config.js"></script>
-<script src="web-shim.js?v=27"></script>
+<script src="web-shim.js?v=28"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="i18n.js"></script>
 <script src="i18n-more.js"></script>
-<script src="helpers.js?v=27"></script>
-<script src="near.js?v=27"></script>
+<script src="helpers.js?v=28"></script>
+<script src="near.js?v=28"></script>
 <script src="general.js"></script>
 <script src="tips.js"></script>
 <script src="yen.js"></script>
@@ -956,13 +948,13 @@ function start(d){
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<script src="conv.js?v=27"></script>
-<script src="trip-tools.js?v=27"></script>
-<script src="icons.js?v=27"></script>
-<script src="bookings.js?v=27"></script>
-<script src="ask-arly.js?v=27"></script>
-<script src="reel.js?v=27"></script>
-<script src="refresh.js?v=27"></script>
+<script src="conv.js?v=28"></script>
+<script src="trip-tools.js?v=28"></script>
+<script src="icons.js?v=28"></script>
+<script src="bookings.js?v=28"></script>
+<script src="ask-arly.js?v=28"></script>
+<script src="reel.js?v=28"></script>
+<script src="refresh.js?v=28"></script>
 <div id="bigOv" hidden role="dialog" aria-modal="true" aria-label="Show to staff"><div class="bo-t"></div><div class="bo-j" lang="ja"></div><div class="bo-h"></div><div class="bo-r"></div><div class="bo-m"></div><div class="row"><button class="ghost spk bo-say" data-say=""></button><button class="bo-x"></button></div></div>
 <style>
 .staff{margin-top:12px;border-top:1px solid var(--line,#e6d6c8);padding-top:10px}
