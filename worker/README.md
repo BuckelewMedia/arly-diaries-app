@@ -10,6 +10,8 @@ Keeps the AI key secret, so the public app never shows it. Both services have fr
 5. Go to the worker's **Settings → Variables and Secrets**:
    - Add **Secret** `GEMINI_API_KEY` = your key from step 1
    - Add **Text** `ALLOWED_ORIGIN` = `https://buckelewmedia.github.io`
+**Prefer Claude as the AI?** In step 5 add the secret `ANTHROPIC_API_KEY` (from https://console.anthropic.com) instead of, or as well as, the Gemini key. Claude has no free plan: it's pay-per-use, so set a monthly spending limit in the Anthropic console.
+
 6. Copy the worker address (looks like `https://arly-ai.YOURNAME.workers.dev`) and put it in
    `config.js` as `AI_URL`.
 

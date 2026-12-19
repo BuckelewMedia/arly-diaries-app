@@ -4,6 +4,9 @@
 //   GEMINI_API_KEY  (secret)  your free key from https://aistudio.google.com/apikey
 //   ALLOWED_ORIGIN  (text)    https://buckelewmedia.github.io
 //   GEMINI_MODEL    (text)    optional, defaults to gemini-2.5-flash
+// Prefer Claude? Add the secret ANTHROPIC_API_KEY instead (from https://console.anthropic.com).
+// Claude is pay-per-use (no free plan); if both keys are set, Claude is used.
+//   CLAUDE_MODEL    (text)    optional, defaults to claude-haiku-5-5
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
@@ -21,6 +24,7 @@ export default {
     let prompt = '';
     try { prompt = String((await request.json()).prompt || ''); } catch (e) {}
     if (!prompt || prompt.length > 12000) return json({error: 'Bad request'}, 400, cors);
+    if (env.ANTHROPIC_API_KEY) return claude(prompt, env, cors);
     if (!env.GEMINI_API_KEY) return json({error: 'AI key not set'}, 500, cors);
 
     const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -44,4 +48,23 @@ export default {
 };
 function json(obj, status, headers) {
   return new Response(JSON.stringify(obj), {status, headers: {...headers, 'Content-Type': 'application/json'}});
+}
+
+async function claude(prompt, env, cors) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01'},
+    body: JSON.stringify({
+      model: env.CLAUDE_MODEL || 'claude-haiku-5-5',
+      max_tokens: 1500,
+      system: 'Reply with valid JSON only, no other text.',
+      messages: [{role: 'user', content: prompt}]
+    })
+  });
+  if (!r.ok) return json({error: 'AI service error ' + r.status}, 502, cors);
+  const data = await r.json();
+  const text = (data.content || []).map(c => c.text || '').join('');
+  const m = text.match(/[\[{][\s\S]*[\]}]/);
+  try { return json({result: JSON.parse(m ? m[0] : text)}, 200, cors); }
+  catch (e) { return json({error: 'AI reply was not JSON'}, 502, cors); }
 }

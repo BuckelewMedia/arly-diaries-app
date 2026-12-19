@@ -201,7 +201,29 @@ function showBig(arr) {
   ov.hidden = false; ov.querySelector('.bo-x').focus();
 }
 
-function renderHelpers() { renderPron(); renderAllergy(); renderSaved(); }
+
+const CONV = {
+  h:{en:'Live conversation', es:'Conversación en vivo', it:'Conversazione dal vivo', pt:'Conversa ao vivo', fr:'Conversation en direct', de:'Live-Gespräch'},
+  p:{en:'Take turns. Tap your button and talk, then tap theirs and hand them the phone. The app translates and speaks for both of you.', es:'Túrnense. Toca tu botón y habla; luego toca el suyo y pásale el teléfono. La app traduce y habla por los dos.', it:'Fate a turno. Tocca il tuo pulsante e parla, poi tocca il suo e passagli il telefono. L’app traduce e parla per entrambi.', pt:'Revezem. Toque no seu botão e fale; depois toque no da outra pessoa e entregue o celular. O app traduz e fala pelos dois.', fr:'Parlez chacun votre tour. Touchez votre bouton et parlez, puis touchez le sien et tendez-lui le téléphone. L’app traduit et parle pour vous deux.', de:'Abwechselnd sprechen: Tippe auf deinen Knopf und sprich, dann auf ihren und gib das Handy weiter. Die App übersetzt und spricht für euch beide.'},
+  me:{en:'🎙 Me', es:'🎙 Yo', it:'🎙 Io', pt:'🎙 Eu', fr:'🎙 Moi', de:'🎙 Ich'},
+  them:{en:'🎙 Them', es:'🎙 Ellos', it:'🎙 Loro', pt:'🎙 A pessoa', fr:'🎙 L’autre', de:'🎙 Gegenüber'},
+  lang:{en:'English', es:'Español', it:'Italiano', pt:'Português', fr:'Français', de:'Deutsch'}
+};
+function renderConvBar() {
+  const el = document.getElementById('convBar'); if (!el) return;
+  el.innerHTML = `<h3 style="font-size:24px;margin:0">${hl(CONV.h)}</h3><p class="muted" style="margin:4px 0 10px">${hl(CONV.p)}</p>
+  <div class="convbtns"><button class="cv cv-me" data-conv="me">${hl(CONV.me)}<small>${hl(CONV.lang)}</small></button><button class="cv cv-them" data-conv="them">${hl(CONV.them)}<small lang="ja">日本語</small></button></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-conv]'); if (!b) return;
+  const mic = document.getElementById('mic'), modeBtn = document.getElementById(b.dataset.conv === 'me' ? 'mSay' : 'mHeard');
+  if (mic && mic.dataset.on) { mic.click(); return; }
+  if (modeBtn && modeBtn.getAttribute('aria-pressed') !== 'true') modeBtn.click();
+  document.querySelectorAll('[data-conv]').forEach(x => x.classList.toggle('on', x === b));
+  setTimeout(() => { if (mic && !mic.hidden) mic.click(); else { const t = document.getElementById('tx'); if (t) t.focus(); } }, 60);
+});
+
+function renderHelpers() { renderPron(); renderAllergy(); renderSaved(); renderConvBar(); }
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;

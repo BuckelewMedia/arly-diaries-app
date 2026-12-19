@@ -267,6 +267,7 @@ textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:1
   <div class="wrap">
     <h2 style="font-size:38px;margin-top:20px">Speak & learn</h2>
     <p class="muted">Every answer shows Japanese, hiragana, romaji and your language, plus what to say back.</p>
+    <div class="card conv" id="convBar"></div>
     <div class="card">
       <div class="row modes" role="group" aria-label="Mode">
         <button id="mHeard" aria-pressed="true">They said…</button>
@@ -782,7 +783,7 @@ function errMsg(e){return e?.code==='rate_limited'?'Too many requests. Wait a mo
 async function turn(text,who,statusId){
  text=(text||'').trim();if(!text)return;
  const st=$(statusId);
- if(!sample){if(st){const ja=who==='me';const tl=ja?'ja':(S.lang==='pt'?'pt':S.lang||'en');const url=`https://translate.google.com/?sl=${ja?'auto':'ja'}&tl=${tl}&text=${encodeURIComponent(text)}&op=translate`;st.innerHTML=`<span>${esc(tr(window.ARLY_WEB?'AI translation isn’t connected yet. Use Google Translate for now: tap 🔊 there to play it out loud.':'Live translation isn’t available here.'))}</span><br><a class="navbtn" href="${url}" target="_blank" rel="noopener">${esc(tr('Translate & speak with Google Translate ↗'))}</a>`}return}if(st)st.textContent=tr('Translating…');
+ if(!sample){if(st)st.textContent=tr(window.ARLY_WEB?'Live translation is almost ready: Arly is connecting the AI. Until then, use the phrasebook and staff cards below.':'Live translation isn’t available here.');return}if(st)st.textContent=tr('Translating…');
  try{const o=await interp(text,who);CONVO.push({who,o,heard:text});renderConvo(true);if(who==='me')say(o.japanese);else if(o.meaning)sayMe(o.meaning)}
  catch(e){if(st)st.textContent=errMsg(e)}
 }
@@ -932,6 +933,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 .sc-h{color:var(--green);font-size:16px;margin-top:2px}
 .sc-r{font-style:italic;color:#6b4f3a}
 .sc-m{font-weight:600;margin:6px 0 8px}
+.conv{background:#e5eadf;border-color:transparent}.convbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cv{min-height:84px;border-radius:20px;font-size:20px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.cv small{font-size:13px;font-weight:600;opacity:.85}.cv-me{background:var(--green);color:#fff}.cv-them{background:var(--accent);color:#fff}.cv.on{outline:4px solid #2e251e;outline-offset:2px}
 .navbtn{display:flex;align-items:center;justify-content:center;min-height:48px;margin:12px 0 4px;border-radius:999px;background:var(--green);color:#fff;font-weight:700;font-size:16px;text-decoration:none}.navbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .sc .row{gap:6px}.sc .row button{min-height:40px;padding:0 12px;font-size:14px}
 .stop .staff{margin-left:-74px}
