@@ -833,9 +833,9 @@ function showResult(o,mode){CONVO.push({who:mode==='say'?'me':'them',o});renderC
 async function scan(file){
  if(!file||!sample)return;const st2=t=>{$('status').textContent=t;const x=document.getElementById('smartStatus');if(x)x.textContent=t};st2(tr('Reading the photo…'));let avoid='';try{const pk=JSON.parse(localStorage.getItem('arly-allergy')||'{}');avoid=Object.keys(pk).filter(k=>pk[k]).join(', ')}catch(e){}
  const prompt=`Read the Japanese text in this photo (a menu, product label, sign or ticket). ${rules()}\nReturn only JSON: {"summary":"one or two sentences in ${LANG[S.lang]} on what this is","items":[{"japanese":"","hiragana":"","romaji":"","meaning":"","note":"short note in ${LANG[S.lang]}: price, how to use, or what's in it"}]} with up to 12 of the most useful items.${avoid?` The traveler must avoid: ${avoid}. In that item's note, start with ⚠️ if it may contain any of these.`:''}`;
- try{const o=await sample.json(prompt,{images:[file],modelTier:'default'});
-  const items=Array.isArray(o.items)?o.items:[];
-  $('out').innerHTML=`<div class="card res"><span class="tag">${tr('Photo')}</span><p class="mean" style="margin-top:4px">${esc(o.summary)}</p>${items.map(i=>`<div class="reply">${phraseHTML(i)}${i.note?`<p class="muted" style="margin:6px 0 0">${esc(i.note)}</p>`:''}</div>`).join('')}<p class="sample">${tr('Always confirm allergens and ingredients with staff.')}</p></div>`;
+ try{let o=await sample.json(prompt,{images:[file],modelTier:'default',fast:true});if(Array.isArray(o))o={summary:'',items:o};
+  const items=(Array.isArray(o.items)?o.items:[]).filter(i=>i&&i.japanese);
+  $('out').innerHTML=`<div class="card res"><span class="tag">${tr('Photo')}</span>${o.summary?`<p class="mean" style="margin-top:4px">${esc(o.summary)}</p>`:''}${items.map(i=>`<div class="reply">${phraseHTML(i)}${i.note?`<p class="muted" style="margin:6px 0 0">${esc(i.note)}</p>`:''}</div>`).join('')}<p class="sample">${tr('Always confirm allergens and ingredients with staff.')}</p></div>`;
   st2('');$('out').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){st2(tr('Couldn’t read that photo. Try a closer, well-lit shot.'))}
  $('ph').value='';const p2=document.getElementById('ph2');if(p2)p2.value='';
