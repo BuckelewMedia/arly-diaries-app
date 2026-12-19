@@ -780,12 +780,13 @@ async function interp(text,who){
 }
 function errMsg(e){return e?.code==='rate_limited'?'Too many requests. Wait a moment and try again.':e?.code==='not_granted'?'Live translation is turned off for this page. The phrasebook still works.':'That didn’t work. Try again.'}
 async function turn(text,who,statusId){
- text=(text||'').trim();if(!text||!sample)return;
- const st=$(statusId);if(st)st.textContent=tr('Translating…');
+ text=(text||'').trim();if(!text)return;
+ const st=$(statusId);
+ if(!sample){if(st){const ja=who==='me';const tl=ja?'ja':(S.lang==='pt'?'pt':S.lang||'en');const url=`https://translate.google.com/?sl=${ja?'auto':'ja'}&tl=${tl}&text=${encodeURIComponent(text)}&op=translate`;st.innerHTML=`<span>${esc(tr(window.ARLY_WEB?'AI translation isn’t connected yet. Use Google Translate for now: tap 🔊 there to play it out loud.':'Live translation isn’t available here.'))}</span><br><a class="navbtn" href="${url}" target="_blank" rel="noopener">${esc(tr('Translate & speak with Google Translate ↗'))}</a>`}return}if(st)st.textContent=tr('Translating…');
  try{const o=await interp(text,who);CONVO.push({who,o,heard:text});renderConvo(true);if(who==='me')say(o.japanese)}
  catch(e){if(st)st.textContent=errMsg(e)}
 }
-async function translate(){const t=$('tx').value;$('go').disabled=true;await turn(t,S.mode==='heard'?'them':'me','status');$('status').textContent='';$('tx').value='';$('go').disabled=false}
+async function translate(){const t=$('tx').value;$('go').disabled=true;await turn(t,S.mode==='heard'?'them':'me','status');if(sample){$('status').textContent='';$('tx').value=''}$('go').disabled=false}
 function micBtn(target,label){return `<button class="bigmic" data-mic="${target}">${tr(label)}</button>`}
 function renderConvo(scroll){
  if(!CONVO.length){$('out').innerHTML='';return}
@@ -877,7 +878,7 @@ function start(d){
  document.documentElement.dataset.lang=S.lang;collectStatic();booted=true;S.day=0;setLang(S.lang);setMode(S.mode);renderHome();renderChips();renderFB();if(store.get('aiTrip',null))showPlan(store.get('aiTrip',null));renderTrips();renderAlerts();renderShop();renderMore();renderHelpers();route();
  window.claude?.hot?.snapshot?.(()=>({text:$('tx').value,mode:S.mode}));
  const use=window.claude?.use;if(!use){$('status').textContent='Live translation turns on once the free AI helper is connected. The phrasebook, staff cards and allergy card work anytime.';return}
- use('sample').then(async s=>{sample=s;if(s){$('bGo').disabled=false;$('bStatus').textContent=tr('Ready.');if(S.lang!=='en')rerender()}else{$('bStatus').textContent=window.ARLY_WEB?'Arly AI turns on once the free AI helper is connected.':'Arly AI works when this page is opened in Claude.'}if(!s){$('status').textContent=(window.ARLY_WEB?'Live translation turns on once the free AI helper is connected. The phrasebook, staff cards and allergy card work anytime.':'Live translation isn’t available here. The phrasebook still works.');return}$('go').disabled=false;$('status').textContent=tr('Ready. Tap Translate.');try{const l=await s.limits?.();if(!l||l.images)$('camWrap').hidden=false}catch(e){$('camWrap').hidden=false}}).catch(()=>{});
+ use('sample').then(async s=>{sample=s;if(s){$('bGo').disabled=false;$('bStatus').textContent=tr('Ready.');if(S.lang!=='en')rerender()}else{$('bStatus').textContent=window.ARLY_WEB?'Arly AI turns on once the free AI helper is connected.':'Arly AI works when this page is opened in Claude.'}if(!s){if(window.ARLY_WEB)$('go').disabled=false;$('status').textContent=(window.ARLY_WEB?'Live translation turns on once the free AI helper is connected. The phrasebook, staff cards and allergy card work anytime.':'Live translation isn’t available here. The phrasebook still works.');return}$('go').disabled=false;$('status').textContent=tr('Ready. Tap Translate.');try{const l=await s.limits?.();if(!l||l.images)$('camWrap').hidden=false}catch(e){$('camWrap').hidden=false}}).catch(()=>{});
  use('tts').then(t=>{tts=t;if(t)renderPhrases()}).catch(()=>{});
  use('user').then(async u=>{usr=u;try{isOwner=(await u?.isOwner())??false}catch(e){}loadPrivate();$('viewSwitch').hidden=!isOwner;$('creatorLink').hidden=!isOwner;$('asTesterBtn').hidden=!isOwner;renderAlerts();renderTrips();if(isOwner&&S.tab==='creator')renderCreator();if(!isOwner&&location.hash==='#creator')location.hash='#home';loadMyFeedback()}).catch(()=>{});
  use('db').then(d=>{db=d;$('fbNoAcct').hidden=!!d;$('fbForm').hidden=!d;loadMyFeedback();loadPrivate();if(isOwner&&S.tab==='creator')watchInbox()}).catch(()=>{});
