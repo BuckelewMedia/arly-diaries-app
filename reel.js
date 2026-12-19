@@ -15,7 +15,10 @@
     making: {en: 'Making your reel… keep this screen open', es: 'Creando tu reel… deja esta pantalla abierta', it: 'Creo il reel… tieni aperta la schermata', pt: 'Criando seu reel… deixe esta tela aberta', fr: 'Création du reel… gardez l’écran ouvert', de: 'Reel wird erstellt… Bildschirm offen lassen'},
     opening: {en: 'Opening {n} of {t}…', es: 'Abriendo {n} de {t}…', it: 'Apro {n} di {t}…', pt: 'Abrindo {n} de {t}…', fr: 'Ouverture {n} sur {t}…', de: 'Öffne {n} von {t}…'},
     finding: {en: 'finding the best moment', es: 'buscando el mejor momento', it: 'cerco il momento migliore', pt: 'procurando o melhor momento', fr: 'recherche du meilleur moment', de: 'suche den besten Moment'},
-    autoNote: {en: '✨ Started at the steadiest part. Slide to change.', es: '✨ Empieza en la parte más estable. Desliza para cambiar.', it: '✨ Inizia dalla parte più stabile. Scorri per cambiare.', pt: '✨ Começa na parte mais estável. Deslize para mudar.', fr: '✨ Commence à la partie la plus stable. Glissez pour changer.', de: '✨ Startet beim ruhigsten Teil. Zum Ändern schieben.'},
+    autoNote: {en: '✨ Skipped the shaky start and picked the steadiest part. Slide to change.', es: '✨ Se saltó el inicio movido y eligió la parte más estable. Desliza para cambiar.', it: '✨ Saltato l’inizio mosso, scelta la parte più stabile. Scorri per cambiare.', pt: '✨ Pulou o início tremido e escolheu a parte mais estável. Deslize para mudar.', fr: '✨ Début tremblé ignoré, partie la plus stable choisie. Glissez pour changer.', de: '✨ Wackeligen Anfang übersprungen, ruhigsten Teil gewählt. Zum Ändern schieben.'},
+    auto: {en: 'Auto', es: 'Auto', it: 'Auto', pt: 'Auto', fr: 'Auto', de: 'Auto'},
+    autoSkip: {en: 'Auto skips the first 4 seconds of clips 10 seconds or longer.', es: 'Auto salta los primeros 4 segundos de los clips de 10 segundos o más.', it: 'Auto salta i primi 4 secondi delle clip di 10 secondi o più.', pt: 'Auto pula os primeiros 4 segundos de clipes com 10 segundos ou mais.', fr: 'Auto ignore les 4 premières secondes des clips de 10 secondes ou plus.', de: 'Auto überspringt die ersten 4 Sekunden bei Clips ab 10 Sekunden.'},
+    skip: {en: 'Skip the start of each clip:', es: 'Saltar el inicio de cada clip:', it: 'Salta l’inizio di ogni clip:', pt: 'Pular o início de cada clipe:', fr: 'Ignorer le début de chaque clip :', de: 'Anfang jedes Clips überspringen:'},
     share: {en: '📤 Share', es: '📤 Compartir', it: '📤 Condividi', pt: '📤 Compartilhar', fr: '📤 Partager', de: '📤 Teilen'},
     save: {en: '⬇️ Save video', es: '⬇️ Guardar video', it: '⬇️ Salva video', pt: '⬇️ Salvar vídeo', fr: '⬇️ Enregistrer la vidéo', de: '⬇️ Video speichern'},
     nosupport: {en: 'This browser can’t record video. Try Safari on iPhone or Chrome.', es: 'Este navegador no puede grabar video. Prueba Safari en iPhone o Chrome.', it: 'Questo browser non registra video. Prova Safari su iPhone o Chrome.', pt: 'Este navegador não grava vídeo. Tente o Safari no iPhone ou o Chrome.', fr: 'Ce navigateur ne peut pas enregistrer de vidéo. Essayez Safari sur iPhone ou Chrome.', de: 'Dieser Browser kann kein Video aufnehmen. Versuch Safari auf dem iPhone oder Chrome.'},
@@ -44,6 +47,11 @@
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   // Arly's own view: only she sees the My view / Tester view switch, and Tester view shows the preview bar.
+  // Skip setting: Auto skips the first 4 seconds of clips 10 seconds or longer (where starts are rarely clean)
+  const SKIPS = ['auto', 0, 2, 4];
+  const skipMode = () => { const v = store.get('ad-reelSkipMode', 'auto'); return SKIPS.includes(v) ? v : 'auto'; };
+  const skipFor = dur => { const m = skipMode(); return m === 'auto' ? (dur >= 10 ? 4 : 0) : m; };
+  function reapplySkip() { items.forEach(it => { if (it.type === 'vid' && it.auto !== 'manual') { it.start = bestStart(it.samples || [], it.dur, it.len, skipFor(it.dur)); it.auto = it.start > 0; } }); }
   const ownerView = () => { const vs = $('viewSwitch'), pb = $('previewBar'); return !!(vs && !vs.hidden && (!pb || pb.hidden)); };
 
   window.reelAfterRender = function () {
@@ -78,50 +86,64 @@
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, l = 4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - w] - gray[i + w]; lap += l * l; n++; }
     return {gray, sharp: n ? lap / n : 0, bright: sum / (w * h)};
   }
-  function bestStart(samples, dur, len) {
-    if (samples.length < 3) return 0;
-    const maxS = Math.max(...samples.map(x => x.sharp)) || 1, maxM = Math.max(...samples.map(x => x.motion)) || 1;
-    if (maxS < 1) return 0; // frames couldn't be read: keep the start
-    const sc = samples.map(x => ({t: x.t, v: x.sharp / maxS - 0.9 * (x.motion / maxM) - (x.bright < 18 ? 0.6 : 0)}));
-    const last = Math.max(0, Math.min(dur - len, samples[samples.length - 1].t));
-    let best = 0, bestV = -1e9;
-    for (let s0 = 0; s0 <= last + 0.001; s0 += 0.25) {
-      const inWin = sc.filter(x => x.t >= s0 - 0.01 && x.t <= s0 + len + 0.01); if (!inWin.length) continue;
-      const v = inWin.reduce((a, x) => a + x.v, 0) / inWin.length - s0 * 0.01; // tiny nudge toward earlier
-      if (v > bestV + 0.02) { bestV = v; best = s0; }
+  // How far the whole picture moved between two looks (camera shake), ignoring things moving inside the scene
+  function camShift(a, b, w, h) {
+    const R = 4; let d0 = 0, best = 1e9, bx = 0, by = 0;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      let sum = 0, n = 0;
+      for (let y = R; y < h - R; y += 2) { const row = y * w, row2 = (y + dy) * w; for (let x = R; x < w - R; x += 2) { sum += Math.abs(a[row + x] - b[row2 + x + dx]); n++; } }
+      const d = sum / n; if (!dx && !dy) d0 = d; if (d < best) { best = d; bx = dx; by = dy; }
     }
-    return Math.round(best * 4) / 4;
+    return (bx || by) && best < d0 * 0.85 ? Math.hypot(bx, by) : 0;
+  }
+  function bestStart(samples, dur, len, skip) {
+    const minS = Math.max(0, Math.min(skip || 0, dur - len));
+    if (samples.length < 3 || samples[0].t > minS + 0.6) return minS;
+    const maxS = Math.max(...samples.map(x => x.sharp)) || 1;
+    if (maxS < 1) return minS; // frames couldn't be read: just skip the start
+    const sc = samples.map(x => ({t: x.t, v: 0.8 * x.sharp / maxS - 1.4 * Math.min(1, x.shake / 2) - 0.5 * Math.min(1, x.db / 8) - (x.bright < 18 ? 0.8 : 0)}));
+    const last = Math.max(0, Math.min(dur - len, samples[samples.length - 1].t));
+    const wins = [];
+    for (let s0 = minS; s0 <= Math.max(minS, last) + 0.001; s0 += 0.25) {
+      const inWin = sc.filter(x => x.t >= s0 - 0.01 && x.t <= s0 + len + 0.01); if (!inWin.length) continue;
+      wins.push({s0, v: Math.min(...inWin.map(x => x.v)) * 0.5 + inWin.reduce((a, x) => a + x.v, 0) / inWin.length * 0.5});
+    }
+    if (!wins.length) return minS;
+    // The earliest moment that's nearly as clean as the best one: keeps more of what people filmed
+    const top = Math.max(...wins.map(w => w.v)), pick = wins.find(w => w.v >= top - 0.12);
+    return Math.round(pick.s0 * 4) / 4;
   }
   async function probeVideo(url, len, onStep) {
     const v = mkVideo(); v.muted = true; v.preload = 'auto'; document.body.appendChild(v); v.src = url;
     try {
       if (!(await once(v, 'loadedmetadata', 10000)) || !isFinite(v.duration) || v.duration <= 0) return null;
-      const dur = v.duration; let thumb = '', start = 0, auto = false;
-      const w = 64, hgt = Math.max(16, Math.round(64 * (v.videoHeight || 16) / (v.videoWidth || 9)));
-      const c = document.createElement('canvas'); c.width = w; c.height = Math.min(hgt, 128); const g = c.getContext('2d', {willReadFrequently: true});
+      const dur = v.duration; let thumb = '', start = 0, auto = false, kept = [];
+      const w = 96, hgt = Math.max(24, Math.round(96 * (v.videoHeight || 16) / (v.videoWidth || 9)));
+      const c = document.createElement('canvas'); c.width = w; c.height = Math.min(hgt, 180); const g = c.getContext('2d', {willReadFrequently: true});
       const useLen = Math.min(len, dur);
-      if (dur > useLen + 0.6) {
+      if (dur > useLen + 0.3) {
         // Look through the first ~10 seconds, about every half second (at most 16 looks)
-        const span = Math.min(dur, 10), step = Math.max(0.5, span / 16), samples = [];
-        let prev = null;
-        for (let t = 0.1; t < span; t += step) {
+        const from = Math.max(0.1, Math.min(skipFor(dur), dur - useLen) - 0.4), to = Math.min(dur, from + 8), step = Math.max(0.4, (to - from) / 16), samples = [];
+        let prev = null, prevB = 0;
+        for (let t = from; t < to; t += step) {
           v.currentTime = Math.min(t, dur - 0.05);
           if (!(await once(v, 'seeked', 3000))) break;
           try {
-            const st = frameStats(v, c, g); let motion = 0;
-            if (prev) { let m = 0; for (let i = 0; i < st.gray.length; i++) m += Math.abs(st.gray[i] - prev[i]); motion = m / st.gray.length; }
-            samples.push({t, sharp: st.sharp, motion, bright: st.bright}); prev = st.gray;
+            const st = frameStats(v, c, g);
+            const shake = prev ? camShift(prev, st.gray, c.width, c.height) : 0, db = prev ? Math.abs(st.bright - prevB) : 0;
+            samples.push({t, sharp: st.sharp, shake, db, bright: st.bright}); prev = st.gray; prevB = st.bright;
           } catch (e) { break; }
           onStep && onStep();
         }
-        if (samples.length > 1) samples[0].motion = samples[1].motion;
-        start = bestStart(samples, dur, useLen); auto = start > 0;
+        if (samples.length > 1) { samples[0].shake = samples[1].shake; samples[0].db = samples[1].db; }
+        kept = samples;
       }
+      start = bestStart(kept, dur, useLen, skipFor(dur)); auto = start > 0;
       v.currentTime = Math.min(start + Math.min(0.5, useLen / 2), dur - 0.05);
       if (await once(v, 'seeked', 4000)) {
         try { const t = document.createElement('canvas'), k = 120 / Math.max(v.videoWidth, v.videoHeight || 1); t.width = Math.max(1, Math.round(v.videoWidth * k)); t.height = Math.max(1, Math.round(v.videoHeight * k)); t.getContext('2d').drawImage(v, 0, 0, t.width, t.height); thumb = t.toDataURL('image/jpeg', 0.7); } catch (e) {}
       }
-      return {dur, thumb, start, auto};
+      return {dur, thumb, start, auto, samples: kept};
     } finally { v.removeAttribute('src'); try { v.load(); } catch (e) {} v.remove(); }
   }
   async function addFiles(files) {
@@ -137,7 +159,7 @@
         const m = await probeVideo(url, 3, () => { dots = (dots + 1) % 4; msg.textContent = label + ' ' + W(T.finding) + '.'.repeat(dots + 1); });
         if (!m) { bad = true; URL.revokeObjectURL(url); continue; }
         const len = Math.min(3, m.dur);
-        items.push({type: 'vid', url, dur: m.dur, len, start: Math.min(m.start, Math.max(0, m.dur - len)), auto: m.auto, thumb: m.thumb});
+        items.push({type: 'vid', url, dur: m.dur, len, start: Math.min(m.start, Math.max(0, m.dur - len)), auto: m.auto, samples: m.samples, thumb: m.thumb});
       } else {
         const img = await loadImg(url);
         if (img) items.push({type: 'img', url, img, thumb: url}); else bad = true;
@@ -151,12 +173,13 @@
   const fmt = s => (Math.round(s * 10) / 10).toString().replace(/\.0$/, '') + 's';
   function renderItems() {
     const L = $('reelItems'); if (!L) return;
-    L.innerHTML = items.map((it, i) => `<div class="ri${i === sel ? ' on' : ''}" data-ri="${i}">${it.thumb ? `<img src="${esc(it.thumb)}" alt="">` : '<span class="ri-v">🎬</span>'}${it.type === 'vid' ? `<em>${it.auto ? '✨' : '▶'} ${fmt(it.len)}</em>` : ''}<button class="ri-x" data-rx="${i}" aria-label="${esc(W(T.remove))}">✕</button>${i > 0 ? `<button class="ri-l" data-rl="${i}" aria-label="${esc(W(T.earlier))}">‹</button>` : ''}</div>`).join('');
+    L.innerHTML = items.map((it, i) => `<div class="ri${i === sel ? ' on' : ''}" data-ri="${i}">${it.thumb ? `<img src="${esc(it.thumb)}" alt="">` : '<span class="ri-v">🎬</span>'}${it.type === 'vid' ? `<em>${it.auto === true ? '✨' : '▶'} ${fmt(it.len)}</em>` : ''}<button class="ri-x" data-rx="${i}" aria-label="${esc(W(T.remove))}">✕</button>${i > 0 ? `<button class="ri-l" data-rl="${i}" aria-label="${esc(W(T.earlier))}">‹</button>` : ''}</div>`).join('');
     const p = items.filter(x => x.type === 'img').length, v = items.length - p;
     $('reelCount').textContent = items.length ? W(T.count).replace('{p}', p).replace('{v}', v) + (v ? ' · ' + W(T.hint) : '') : '';
     $('reelAddLbl').style.display = items.length >= MAX ? 'none' : '';
     renderTrim();
   }
+  function renderSkip() { const r = $('reelSkip'); if (!r) return; const k = skipMode(); r.innerHTML = `<b style="font-size:14px">${esc(W(T.skip))}</b>` + SKIPS.map(n => `<button class="${n === k ? '' : 'ghost'}" data-skip="${n}" style="min-height:34px;padding:0 12px">${n === 'auto' ? esc(W(T.auto)) : n + 's'}</button>`).join('') + (k === 'auto' ? `<span class="muted" style="font-size:13px;flex-basis:100%">${esc(W(T.autoSkip))}</span>` : ''); }
   function renderTrim() {
     const box = $('reelTrim'), it = items[sel], pv = $('reelPrev');
     if (!box) return;
@@ -165,7 +188,7 @@
     const maxStart = Math.max(0, it.dur - it.len);
     box.innerHTML = `<video id="reelPrev" muted playsinline webkit-playsinline loop style="width:100%;max-height:260px;border-radius:14px;background:#000;object-fit:contain"></video>
       <label style="display:block;margin:8px 0 2px;font-weight:600">${esc(W(T.start))}: <span id="reelStartV">${fmt(it.start)}</span></label>
-      ${it.auto ? `<p class="muted" style="margin:0 0 4px;font-size:13px">${esc(W(T.autoNote))}</p>` : ''}
+      ${it.auto === true ? `<p class="muted" style="margin:0 0 4px;font-size:13px">${esc(W(T.autoNote))}</p>` : ''}
       <input type="range" id="reelStart" min="0" max="${maxStart.toFixed(2)}" step="0.1" value="${it.start.toFixed(2)}" style="width:100%" ${maxStart <= 0 ? 'disabled' : ''}>
       <div class="row" style="gap:6px;align-items:center;margin-top:6px"><b>${esc(W(T.len))}</b>${LENS.filter(n => n <= Math.max(2, it.dur + 0.05)).map(n => `<button class="${Math.abs(it.len - Math.min(n, it.dur)) < 0.05 ? '' : 'ghost'}" data-len="${n}" style="min-height:36px;padding:0 14px">${n}s</button>`).join('')}</div>`;
     const v = $('reelPrev'); v.src = it.url;
@@ -385,12 +408,13 @@
       <div class="row" style="gap:8px"><label id="reelAddLbl" class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600">${W(T.add)}<input type="file" id="reelFiles" accept="image/*,video/*" multiple hidden></label><button id="reelMake">${W(T.make)}</button></div>
       <p class="muted" id="reelCount" style="margin:8px 0 0;font-size:14px"></p>
       <div id="reelItems"></div><div id="reelTrim" hidden></div>
+      <div class="row" id="reelSkip" style="gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap"></div>
       <label class="reel-opt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="reelStops" ${store.get('ad-reelStops', true) ? 'checked' : ''}> ${W(T.stops)}</label>
       ${owner ? `<p class="muted" style="margin:10px 0 0;font-size:14px">✨ ${W(T.owner)}</p>`
         : `<label class="reel-opt">${W(T.name)}<input type="text" id="reelName" maxlength="40" placeholder="@yourname" value="${esc(store.get('ad-reelName', ''))}"></label>
            <label class="reel-opt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="reelCredit" ${store.get('ad-reelCredit', false) ? 'checked' : ''}> ${W(T.credit)}</label>`}
       <p class="muted" id="reelMsg" role="status" style="margin:8px 0 0"></p><canvas id="reelCanvas" width="720" height="1280"></canvas><div id="reelOut"></div>`;
-    document.body.appendChild(sheet);
+    document.body.appendChild(sheet); renderSkip();
     loadImg('hero-kyoto.jpg').then(i => { hero = i; const cv = $('reelCanvas'); if (cv && !busy) { const d = dayData(); drawFrame(cv.getContext('2d'), d, [{kind: 'intro', d: 3}], 2, {owner}); } });
   }
   function close() {
@@ -409,13 +433,14 @@
       if (busy) return;
       if (b.dataset.rx != null) { const i = +b.dataset.rx; const [it] = items.splice(i, 1); try { URL.revokeObjectURL(it.url); } catch (x) {} if (sel === i) sel = -1; else if (sel > i) sel--; lastBlob = null; $('reelOut').innerHTML = ''; return renderItems(); }
       if (b.dataset.rl != null) { const i = +b.dataset.rl; [items[i - 1], items[i]] = [items[i], items[i - 1]]; if (sel === i) sel--; else if (sel === i - 1) sel++; lastBlob = null; $('reelOut').innerHTML = ''; return renderItems(); }
-      if (b.dataset.len != null) { const it = items[sel]; if (it) { it.len = Math.min(+b.dataset.len, it.dur); it.start = Math.min(it.start, Math.max(0, it.dur - it.len)); lastBlob = null; $('reelOut').innerHTML = ''; renderItems(); } return; }
+      if (b.dataset.skip != null) { store.set('ad-reelSkipMode', b.dataset.skip === 'auto' ? 'auto' : +b.dataset.skip); reapplySkip(); lastBlob = null; $('reelOut').innerHTML = ''; renderSkip(); return renderItems(); }
+      if (b.dataset.len != null) { const it = items[sel]; if (it) { it.len = Math.min(+b.dataset.len, it.dur); if (it.auto !== 'manual') { it.start = bestStart(it.samples || [], it.dur, it.len, skipFor(it.dur)); it.auto = it.start > 0; } it.start = Math.min(it.start, Math.max(0, it.dur - it.len)); lastBlob = null; $('reelOut').innerHTML = ''; renderItems(); } return; }
     }
     const tile = e.target.closest('[data-ri]');
     if (tile && !busy) { const i = +tile.dataset.ri; sel = sel === i || items[i].type !== 'vid' ? -1 : i; renderItems(); }
   });
   document.addEventListener('input', e => {
-    if (e.target.id === 'reelStart') { const it = items[sel]; if (!it) return; it.start = +e.target.value; it.auto = false; $('reelStartV').textContent = fmt(it.start); const v = $('reelPrev'); if (v) v.currentTime = it.start; lastBlob = null; $('reelOut').innerHTML = ''; }
+    if (e.target.id === 'reelStart') { const it = items[sel]; if (!it) return; it.start = +e.target.value; it.auto = 'manual'; $('reelStartV').textContent = fmt(it.start); const v = $('reelPrev'); if (v) v.currentTime = it.start; lastBlob = null; $('reelOut').innerHTML = ''; }
   });
   document.addEventListener('change', e => { if (e.target.id === 'reelFiles') { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); } });
 })();
