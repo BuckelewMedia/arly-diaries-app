@@ -53,6 +53,7 @@ const NX = {
   m:{en:'m', es:'m', it:'m', pt:'m', fr:'m', de:'m'}
 };
 if (typeof I18N !== 'undefined') I18N['Near me'] = ['Cerca de mí', 'Vicino a me', 'Perto de mim', 'Autour de moi', 'In der Nähe'];
+if (typeof I18N !== 'undefined') I18N['More'] = ['Más', 'Altro', 'Mais', 'Plus', 'Mehr'];
 const CATS = [
   {k:'trash', i:'🗑️', r:600, q:'node["amenity"="waste_basket"];node["amenity"="recycling"];', n:{en:'Trash cans', es:'Botes de basura', it:'Cestini', pt:'Lixeiras', fr:'Poubelles', de:'Mülleimer'}},
   {k:'konbini', i:'🏪', r:800, q:'nwr["shop"="convenience"];', n:{en:'Konbini', es:'Konbini', it:'Konbini', pt:'Konbini', fr:'Konbini', de:'Konbini'}},
@@ -399,7 +400,7 @@ const RT = {
   gm:{en:'Open the whole walking route in Google Maps ↗', es:'Abrir toda la ruta a pie en Google Maps ↗', it:'Apri tutto il percorso a piedi in Google Maps ↗', pt:'Abrir a rota a pé no Google Maps ↗', fr:'Ouvrir tout l’itinéraire à pied dans Google Maps ↗', de:'Ganze Fußroute in Google Maps öffnen ↗'}
 };
 const rl = o => o[S.lang] || o.en;
-let routeMap = null, routeKey = '', routeOpen = false;
+let routeMap = null, routeKey = '', routeOpen = true;
 window.renderDayRoute = function () {
   const w = document.getElementById('routeWrap'); if (!w || !window.L) { if (w) w.innerHTML = ''; return; }
   const {list} = dayStops(); const key = S.trip + ':' + S.day;

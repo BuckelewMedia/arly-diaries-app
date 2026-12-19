@@ -40,7 +40,7 @@
       const dt = d.length / ctx.sampleRate; total += dt;
       if (rms > 0.02) { heard = true; quietFor = 0; } else quietFor += dt;
       // Stop by itself after ~1.3 s of quiet once someone has spoken, or after 20 s.
-      if ((heard && quietFor > 1.3 && total > 1) || total > 20) onAutoStop && onAutoStop();
+      if ((heard && quietFor > 1.3 && total > 1) || total > 20 || (!heard && total > 8)) onAutoStop && onAutoStop();
     };
     src.connect(proc); proc.connect(ctx.destination);
     rec = {stream, ctx, src, proc, chunks, rate: ctx.sampleRate, started, heardRef: () => heard};
@@ -72,6 +72,8 @@
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     return {data: btoa(bin), mime: 'audio/wav'};
   }
+
+  window.arlyRec = {start: startRecording, stop: stopRecording, active: () => !!rec};
 
   // ---------- Ask the AI: who spoke, what they said, the translation ----------
   async function understand(audio) {

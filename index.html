@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Arly Diaries">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f7f1e8,#1b1713);--card:light-dark(#fffaf3,#26201b);--ink:light-dark(#2e251e,#f2e9dd);--soft:light-dark(#75655a,#bcae9f);--line:light-dark(#e5d9ca,#3b322a);--green:light-dark(#5d7254,#a3b996);--brown:light-dark(#6b4f3a,#d9bb9c);--blush:light-dark(#f0dbd2,#46312c);--accent:light-dark(#b0483f,#ec9287);--jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -34,6 +34,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .scroll button{flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="refresh.css">
 </head>
 <body>
 
@@ -118,10 +119,12 @@ header .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 <div id="previewBar" hidden style="position:sticky;top:0;z-index:50;background:var(--accent);color:#fff;padding:10px 16px;justify-content:space-between;align-items:center;gap:10px;font-weight:600"><span>👀 Previewing as a tester</span><button id="exitPreview" style="background:#fff;color:var(--accent);border:0;border-radius:999px;padding:6px 14px;font-weight:700">Back to my view</button></div>
 <div id="shareBanner" hidden></div>
 <main id="home" class="view" hidden>
-  <div class="home-hero"><div class="wrap">
+  <div class="home-hero hero-photo"><img src="hero-kyoto.jpg" alt="Yasaka Pagoda at night in Kyoto, filmed by Arly" fetchpriority="high"><div class="wrap">
+    <span class="hero-kicker">Arly Diaries · Japan</span>
     <h2>Plan Japan the Arly Diaries way</h2>
-    <p class="muted" style="margin:8px 0 0">Start from one of Arly’s real trips, or let Arly AI build yours around how you like to travel.</p>
+    <p style="margin:8px 0 0">Start from one of Arly’s real trips, or let Arly AI build yours around how you like to travel.</p>
   </div></div>
+  <div class="wrap"><div id="todayCard"></div></div>
   <div class="wrap">
     <a class="tpl" href="#feedback" style="background:var(--blush);border-color:var(--blush)"><b>You’re a beta tester 💛</b><small>Try anything in the app, then tell Arly what you think. It takes 2 minutes.</small><small style="display:block;margin-top:6px;color:var(--ink)"><b>Thank you gift:</b> beta testers are among the first 100 people to get forever-free access to the app.</small><span class="fbgo">Give feedback →</span></a>
     <a class="big" href="#build"><h3>Build my trip with Arly AI</h3><p>Answer a few questions. Get a day-by-day plan with stays, trains, book-ahead alerts and phrases.</p><span>Start planning →</span></a>
@@ -220,6 +223,7 @@ header .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   </div>
 </main>
 
+<main id="hub" class="view" hidden><div class="wrap" id="hubWrap"></div></main>
 <main id="trips" class="view" hidden>
   <div class="hero">
     <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -242,8 +246,9 @@ header .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   </div>
   <div class="wrap">
     <p class="sample" id="tripNote"></p>
-    <div class="keep card"><b>Keep it with you</b><p class="muted" style="margin:4px 0 10px">Copy your plan and paste it into Notes. It works offline, and you can print it or send it to your travel buddy.</p><div class="row"><button class="ghost" id="copyDay">📋 Copy this day</button><button class="ghost" id="copyAll">📋 Copy whole plan</button><button class="ghost" id="dlOffline" hidden>⬇️ Save offline copy</button></div><div class="row" id="tripTools" style="margin-top:8px"></div><p class="muted" id="keepMsg" role="status" style="margin:8px 0 0"></p></div>
     <div id="routeWrap"></div>
+    <div id="bookWrap"></div>
+    <div class="keep card"><b>Keep it with you</b><p class="muted" style="margin:4px 0 10px">Copy your plan and paste it into Notes. It works offline, and you can print it or send it to your travel buddy.</p><div class="row"><button class="ghost" id="copyDay">📋 Copy this day</button><button class="ghost" id="copyAll">📋 Copy whole plan</button><button class="ghost" id="dlOffline" hidden>⬇️ Save offline copy</button></div><div class="row" id="tripTools" style="margin-top:8px"></div><p class="muted" id="keepMsg" role="status" style="margin:8px 0 0"></p></div>
     <div id="stops"></div>
   </div>
 </main>
@@ -383,7 +388,7 @@ textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:1
 </main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;font-size:11px;text-align:center;line-height:1.1;text-decoration:none;color:var(--soft);border-radius:12px}
 nav a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
 nav a[aria-current=page]{color:var(--green);font-weight:600;background:var(--bg)}
@@ -394,9 +399,7 @@ nav a[aria-current=page]{color:var(--green);font-weight:600;background:var(--bg)
   <a href="#trips"><svg viewBox="0 0 24 24"><path d="M4 7h16M6 7v13M18 7v13M3 4h18"/></svg>Trip</a>
   <a href="#translate"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 8-7 9M13 21l4-9 4 9M14.5 18h5"/></svg>Speak</a>
   <a href="#near"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.7-6-11a6 6 0 0112 0c0 5.3-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Near me</a>
-  <a href="#tips"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0012 3z"/></svg>Tips</a>
-  <a href="#alerts"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg>Alerts</a>
-  <a href="#more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 9h4.5a1.5 1.5 0 010 3H10a1.5 1.5 0 000 3H15M12 7v2M12 15v2"/></svg>Book</a>
+  <a href="#hub"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>More</a>
 </nav>
 
 <style>
@@ -580,7 +583,7 @@ function rerender(){renderHelpers();if(S.tab==='near')renderNear();renderConvo()
 function setLang(l){S.lang=l;document.documentElement.dataset.lang=l;store.set('lang',l);CT=store.get('ct-'+l,{});document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));{const c=LANGS.find(x=>x[0]===l);$('langCur').textContent=c?c[2]:'EN';$('langPanel').hidden=true;$('langBtn').setAttribute('aria-expanded','false')}if(!booted)return;applyStatic();rerender();
  const st=$('status');if(st&&sample&&/^(Ready|Listo|Pronto)/.test(st.textContent))st.textContent=tr('Ready. Tap Translate.');const bs=$('bStatus');if(bs&&sample)bs.textContent=tr('Ready.')}
 
-const NAVMAP={near:'near',home:'home',build:'home',creator:'home',feedback:'home',trips:'trips',translate:'translate',alerts:'alerts',tips:'tips',more:'more',shop:'more'};
+const NAVMAP={near:'near',home:'home',build:'home',creator:'home',feedback:'home',trips:'trips',translate:'translate',alerts:'hub',tips:'hub',more:'hub',shop:'hub',hub:'hub'};
 function route(){const h=location.hash.slice(1);S.tab=h in NAVMAP?h:'home';if(S.tab==='creator'&&!isOwner)S.tab='home';document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!==S.tab);document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+NAVMAP[S.tab])a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(S.tab==='creator')renderCreator();if(S.tab==='trips')renderTrips();if(S.tab==='near')renderNear();window.scrollTo(0,0)}
 
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -655,7 +658,7 @@ function renderTrips(){
   <a href="${maps('cafe near '+q)}" target="_blank" rel="noopener">Café</a>
   <a href="${maps('convenience store near '+q)}" target="_blank" rel="noopener">Konbini</a>`:''}
   ${(links||[]).filter(l=>Array.isArray(l)&&/^https:\/\//.test(l[1]||'')).map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(tc(l))} ↗</a>`).join('')}</div>${staffBlockHTML(stopKind(n,note,t),0)}</div></div>`).join('');
- const b=$('days').querySelector('[aria-pressed=true]');b&&b.scrollIntoView({block:'nearest',inline:'center'});if(window.renderDayRoute)renderDayRoute();if(window.tripToolsAfterRender)tripToolsAfterRender();
+ const b=$('days').querySelector('[aria-pressed=true]');b&&b.scrollIntoView({block:'nearest',inline:'center'});if(window.renderDayRoute)renderDayRoute();if(window.tripToolsAfterRender)tripToolsAfterRender();if(window.bookingsAfterRender)bookingsAfterRender();if(window.reelAfterRender)reelAfterRender();
 }
 const CREATORS=[
  ['Travel tips','mustvisitjapan','Japan travel lists and shopping guides, including the skincare picks on our shopping list.'],
@@ -801,7 +804,7 @@ async function moreFor(c){
  try{const m=await sample.json(prompt,{modelTier:'default',fast:true});if(m){if(m.hiragana&&!o.hiragana)o.hiragana=m.hiragana;if(m.romaji&&!o.romaji)o.romaji=m.romaji;if(m.tip)o.tip=m.tip;if(Array.isArray(m.replies))o.replies=m.replies;if(CONVO[CONVO.length-1]===c){const op=[...document.querySelectorAll('#out details')].map(d=>d.open);renderConvo(false);document.querySelectorAll('#out details').forEach((d,i)=>{if(op[i])d.open=true})}}}catch(e){}
 }
 // Bridge for conv.js (smart mic and face-to-face mode)
-window.__trip={render:()=>renderTrips(),alerts:()=>[...ALERTS,...GEN_ALERTS],tc:t=>tc(t),lang:()=>S.lang,base:()=>getTripBase(),store,tr:t=>tr(t),get rate(){return +($('rate')&&$('rate').value)||+store.get('rate',0)||160}};
+window.__trip={render:()=>renderTrips(),tripOf:id=>{const o=S.trip,od=S.day;S.trip=id;try{return getTrip()}finally{S.trip=o;S.day=od}},setLang:l=>{setLang(l);if(window.renderAll)renderAll()},tpls:()=>TPL.filter(t=>!t.mine).map(t=>({id:t.id,name:tc(t.name),desc:tc(t.desc||''),grp:t.grp||''})),open:id=>{S.picked=1;S.trip=id;S.day=0;location.hash='#trips';renderTrips()},alerts:()=>[...ALERTS,...GEN_ALERTS],tc:t=>tc(t),lang:()=>S.lang,base:()=>getTripBase(),store,tr:t=>tr(t),get rate(){return +($('rate')&&$('rate').value)||+store.get('rate',0)||160}};
 window.__arly={get sample(){return sample},get convo(){return CONVO},addTurn(c){CONVO.push(c);renderConvo(true);moreFor(c)},say:(t,s)=>say(t,s),sayMe:t=>sayMe(t),langName:()=>LANG[S.lang],lang:()=>S.lang,tr:t=>tr(t)};
 function errMsg(e){if(window.ARLY_WEB&&e&&e.message&&/AI service error|AI key|Not allowed|Failed to fetch|Load failed/.test(e.message))return tr('Translation didn’t work.')+' ('+e.message+')';return e?.code==='rate_limited'?'Too many requests. Wait a moment and try again.':e?.code==='not_granted'?'Live translation is turned off for this page. The phrasebook still works.':'That didn’t work. Try again.'}
 async function turn(text,who,statusId){
@@ -955,6 +958,11 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </script>
 <script src="conv.js"></script>
 <script src="trip-tools.js"></script>
+<script src="icons.js"></script>
+<script src="bookings.js"></script>
+<script src="ask-arly.js"></script>
+<script src="reel.js"></script>
+<script src="refresh.js"></script>
 <div id="bigOv" hidden role="dialog" aria-modal="true" aria-label="Show to staff"><div class="bo-t"></div><div class="bo-j" lang="ja"></div><div class="bo-h"></div><div class="bo-r"></div><div class="bo-m"></div><div class="row"><button class="ghost spk bo-say" data-say=""></button><button class="bo-x"></button></div></div>
 <style>
 .staff{margin-top:12px;border-top:1px solid var(--line,#e6d6c8);padding-top:10px}

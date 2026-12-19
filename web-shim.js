@@ -62,7 +62,7 @@
         const bin = atob(d.audio), n = bin.length >> 1, buf = actx.createBuffer(1, n, d.rate || 24000), ch = buf.getChannelData(0);
         for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v > 32767) v -= 65536; ch[i] = v / 32768; }
         this.stop(); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
-        const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination); src.start(); playing = src;
+        const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination); src.onended = () => { if (playing === src) playing = null; dispatchEvent(new Event('arlyvoice-end')); }; src.start(); playing = src;
         return true;
       } catch (e) { return false; }
     }
