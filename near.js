@@ -256,7 +256,7 @@ async function renderNext() {
   }
   let T0 = {}; try { T0 = getTrip(); } catch (e) {}
   box.innerHTML = `<p class="muted" style="margin:0 0 6px"><a href="#trips">${esc(nf('from', {p: T0.name || '', d: S.day + 1}))}</a></p><span class="fl">${nl('next')} · ${i + 1}/${list.length}</span><h3 style="margin:2px 0">${esc(n)}</h3>${j || h ? `<div class="sc-h" lang="ja">${esc(j || h)}</div>` : ''}${live}
-  <a class="navbtn" href="${navLink}" target="_blank" rel="noopener">${hl(HX.nav)}</a>
+  <a class="ghost gmapsbtn" href="${navLink}" target="_blank" rel="noopener">${hl(HX.gmaps)}</a>
   <div class="row" style="margin-top:8px"><button class="ghost" id="nearSay">${nl('sayIt')}</button><button class="ghost" data-nearidx="1">${nl('here')}</button>${i > 0 ? `<button class="ghost" data-nearidx="-1">${nl('back')}</button>` : ''}</div>
   <div class="row" style="margin-top:8px"><button class="ghost" id="nearLost">${nl('lost')}</button>${NEAR.pos && 'DeviceOrientationEvent' in window && NEAR.heading == null ? `<button class="ghost" id="nearCompass">${nl('compass')}</button>` : ''}</div>`;
 }
@@ -377,3 +377,15 @@ document.addEventListener('click', e => {
   else if (b.dataset.aiq) { const q = nl(b.dataset.aiq); const t = document.getElementById('aiQ'); if (t) t.value = q; askGuide(q); }
   else if (b.id === 'aiAsk') { const t = document.getElementById('aiQ'); if (t && t.value.trim()) askGuide(t.value.trim()); }
 });
+
+// "🧭 Take me here" on a Trip stop: open the live AI guide aimed at that stop and start GPS.
+window.startGuideTo = function (q) {
+  const {list} = dayStops(); const i = list.findIndex(x => x[5] === q);
+  if (i >= 0) setIdx(i);
+  location.hash = '#near';
+  setTimeout(() => {
+    const box = document.getElementById('nearNext'); if (box) box.scrollIntoView({behavior: 'smooth', block: 'start'});
+    if (!NEAR.pos) locate(); else renderNext();
+  }, 250);
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-guide]'); if (b) { e.preventDefault(); window.startGuideTo(b.dataset.guide); } });

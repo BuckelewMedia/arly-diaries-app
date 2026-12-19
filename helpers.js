@@ -59,6 +59,8 @@ const STAFF_LABEL = {
 
 const HX = {
   nav:{en:'🧭 Take me here', es:'🧭 Llévame aquí', it:'🧭 Portami qui', pt:'🧭 Me leve até aqui', fr:'🧭 M’y emmener', de:'🧭 Bring mich hin'},
+  guideHint:{en:'Live AI guide: step by step from where you are', es:'Guía IA en vivo: paso a paso desde donde estás', it:'Guida IA dal vivo: passo dopo passo da dove sei', pt:'Guia IA ao vivo: passo a passo de onde você está', fr:'Guide IA en direct : pas à pas depuis où vous êtes', de:'Live-KI-Guide: Schritt für Schritt von deinem Standort'},
+  gmaps:{en:'🗺️ Directions in Google Maps', es:'🗺️ Ruta en Google Maps', it:'🗺️ Percorso su Google Maps', pt:'🗺️ Rota no Google Maps', fr:'🗺️ Itinéraire dans Google Maps', de:'🗺️ Route in Google Maps'},
   navHint:{en:'Opens Google Maps with directions from where you are now.', es:'Abre Google Maps con la ruta desde donde estás ahora.', it:'Apre Google Maps con il percorso da dove sei ora.', pt:'Abre o Google Maps com a rota de onde você está agora.', fr:'Ouvre Google Maps avec l’itinéraire depuis votre position.', de:'Öffnet Google Maps mit der Route von deinem Standort.'},
   show:{en:'🙋 Show staff', es:'🙋 Mostrar al personal', it:'🙋 Mostra al personale', pt:'🙋 Mostrar à equipe', fr:'🙋 Montrer au personnel', de:'🙋 Dem Personal zeigen'},
   hide:{en:'Hide', es:'Ocultar', it:'Nascondi', pt:'Ocultar', fr:'Masquer', de:'Ausblenden'},

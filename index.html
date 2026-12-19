@@ -638,7 +638,7 @@ function renderTrips(){
  $('stops').innerHTML=(d.i||[]).map(([t,n,j,h,note,q,links])=>`<div class="card stop"><div class="t">${esc(tc(t))}</div><div>
   ${q?`<a class="placelink" href="${maps(q)}" target="_blank" rel="noopener">`:''}<h3>${esc(n)}${q?' <span class="pin">📍</span>':''}</h3>${jpLines(j,h)}${q?'</a>':''}${ADDR[n]?`<a class="addr" href="${maps(ADDR[n][0])}" target="_blank" rel="noopener"><b>${tr('Address')} · ${tr('Open in Google Maps')} ↗</b>${jpLines(ADDR[n][0],'')}<div class="r hira-l">${esc(ADDR[n][1])}</div><div class="r rom-l">${esc(ADDR[n][2])}</div></a>`:''}
   <p style="margin:8px 0 0">${esc(tc(note))}</p>
-  ${q?`<a class="navbtn" href="${navURL(q)}" target="_blank" rel="noopener" title="${esc(hl(HX.navHint))}">${hl(HX.nav)}</a>`:''}
+  ${q?(window.ARLY_WEB?`<button class="navbtn" data-guide="${esc(q)}" style="width:100%;border:0">${hl(HX.nav)}<small class="nb-s">${esc(hl(HX.guideHint))}</small></button>`:`<a class="navbtn" href="${navURL(q)}" target="_blank" rel="noopener" title="${esc(hl(HX.navHint))}">${hl(HX.nav)}</a>`):''}
   <div class="row near">${q?`<a class="map" href="${maps(q)}" target="_blank" rel="noopener">${tr('Open in Maps')}</a>
   <a href="${maps('restaurants near '+q)}" target="_blank" rel="noopener">${tr('Food')}</a>
   <a href="${maps('cafe near '+q)}" target="_blank" rel="noopener">Café</a>
@@ -947,7 +947,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 .sc-r{font-style:italic;color:#6b4f3a}
 .sc-m{font-weight:600;margin:6px 0 8px}
 .conv{background:#e5eadf;border-color:transparent}.convbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cv{min-height:84px;border-radius:20px;font-size:20px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.cv small{font-size:13px;font-weight:600;opacity:.85}.cv-me{background:var(--green);color:#fff}.cv-them{background:var(--accent);color:#fff}.cv.on{outline:4px solid #2e251e;outline-offset:2px}
-.navbtn{display:flex;align-items:center;justify-content:center;min-height:48px;margin:12px 0 4px;border-radius:999px;background:var(--green);color:#fff;font-weight:700;font-size:16px;text-decoration:none}.navbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.gmapsbtn{display:flex;align-items:center;justify-content:center;min-height:44px;margin:10px 0 4px;border-radius:999px;border:1px solid var(--line);text-decoration:none;font-weight:600;color:var(--brown)}.navbtn .nb-s{display:block;font-size:12px;font-weight:500;opacity:.85;margin-top:2px}.navbtn:has(.nb-s){flex-direction:column;padding:8px 0}.navbtn{display:flex;align-items:center;justify-content:center;min-height:48px;margin:12px 0 4px;border-radius:999px;background:var(--green);color:#fff;font-weight:700;font-size:16px;text-decoration:none}.navbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .sc .row{gap:6px}.sc .row button{min-height:40px;padding:0 12px;font-size:14px}
 .stop .staff{margin-left:-74px}
 .sc-guide{background:#f0dbd2;border-radius:16px;padding:14px}.sc-guide ul{margin:6px 0 0;padding-left:20px}.sc-guide li{margin:4px 0}
