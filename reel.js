@@ -31,7 +31,7 @@
     remove: {en: 'Remove', es: 'Quitar', it: 'Rimuovi', pt: 'Remover', fr: 'Retirer', de: 'Entfernen'},
     earlier: {en: 'Move earlier', es: 'Mover antes', it: 'Sposta prima', pt: 'Mover para antes', fr: 'Placer avant', de: 'Nach vorne'},
     name: {en: 'Your name or @handle on the reel (optional)', es: 'Tu nombre o @usuario en el reel (opcional)', it: 'Il tuo nome o @handle sul reel (facoltativo)', pt: 'Seu nome ou @perfil no reel (opcional)', fr: 'Votre nom ou @pseudo sur le reel (facultatif)', de: 'Dein Name oder @Handle im Reel (optional)'},
-    credit: {en: 'Add “Made with Arly Diaries” at the end', es: 'Agregar “Hecho con Arly Diaries” al final', it: 'Aggiungi “Fatto con Arly Diaries” alla fine', pt: 'Adicionar “Feito com Arly Diaries” no final', fr: 'Ajouter « Fait avec Arly Diaries » à la fin', de: '„Gemacht mit Arly Diaries“ am Ende einfügen'},
+    credit: {en: 'Add “Made with Arly Diaries” to the reel (optional)', es: 'Agregar “Hecho con Arly Diaries” al reel (opcional)', it: 'Aggiungi “Fatto con Arly Diaries” al reel (facoltativo)', pt: 'Adicionar “Feito com Arly Diaries” ao reel (opcional)', fr: 'Ajouter « Fait avec Arly Diaries » au reel (facultatif)', de: '„Gemacht mit Arly Diaries“ ins Reel einfügen (optional)'},
     owner: {en: 'Your Arly Diaries title and ending are on.', es: 'Tu título y cierre de Arly Diaries están activados.', it: 'Titolo e finale di Arly Diaries attivi.', pt: 'Seu título e encerramento Arly Diaries estão ativos.', fr: 'Votre titre et fin Arly Diaries sont activés.', de: 'Dein Arly-Diaries-Titel und Abspann sind an.'},
     stops: {en: 'Show today’s stop names on the reel', es: 'Mostrar las paradas de hoy en el reel', it: 'Mostra le tappe di oggi sul reel', pt: 'Mostrar as paradas de hoje no reel', fr: 'Afficher les étapes du jour sur le reel', de: 'Heutige Stopps im Reel zeigen'},
     made: {en: 'Made with', es: 'Hecho con', it: 'Fatto con', pt: 'Feito com', fr: 'Fait avec', de: 'Gemacht mit'},
@@ -268,12 +268,11 @@
     g.beginPath(); g.arc(x + sz * 0.27, y - sz * 0.27, sz * 0.055, 0, Math.PI * 2); g.fill(); g.restore();
   }
   function handleMark(g, opt) {
-    const who = opt.owner ? '@ARLYDIARIES' : (opt.name || ''); if (!who) return;
-    g.save(); shade(g, true); g.fillStyle = '#fff'; g.textAlign = 'right';
-    const ig = opt.owner || who.startsWith('@');
-    if (ig) igIcon(g, 651, 307, 32);
-    g.font = `700 15px ${SANS}`; g.fillText(opt.owner ? who : who.toUpperCase(), 670, ig ? 362 : 330);
-    if (opt.owner) { g.textAlign = 'center'; g.globalAlpha *= .9; g.font = `italic 300 19px ${SANS}`; g.fillText('Arly Diaries', CX, 1048); }
+    // No Instagram icon or handle on anyone's reels. Arly's own reels keep the small "Arly Diaries" line;
+    // a tester's reel shows only the name they typed, if any.
+    g.save(); shade(g, true); g.fillStyle = '#fff';
+    if (opt.credit) { g.textAlign = 'center'; g.globalAlpha *= .9; g.font = `italic 300 19px ${SANS}`; g.fillText('Arly Diaries', CX, 1048); }
+    if (!opt.owner && opt.name) { g.textAlign = 'right'; g.font = `700 15px ${SANS}`; g.fillText(opt.name.toUpperCase(), 670, 330); }
     g.restore();
   }
   function drawIntro(g, opt, a) {
@@ -311,9 +310,8 @@
     fit(g, W(T.saveFor), 'italic 300', 30, 18, TW); g.fillText(W(T.saveFor), CX, 733);
     fit(g, W(T.japanTrip), '800', 58, 30, TW); g.fillText(W(T.japanTrip), CX, 795);
     g.globalAlpha = ease((lt - 0.6) / 0.4);
-    const who = opt.owner ? '@ARLYDIARIES' : (opt.name || '');
-    if (who) { const ig = opt.owner || who.startsWith('@'); if (ig) igIcon(g, CX, 880, 44); g.font = `700 18px ${SANS}`; g.fillText(opt.owner ? who : who.toUpperCase(), CX, ig ? 935 : 900); }
-    if (!opt.owner && opt.credit) { g.font = `italic 300 18px ${SANS}`; g.fillText(W(T.made) + ' Arly Diaries', CX, 985); }
+    if (!opt.owner && opt.name) { g.font = `700 18px ${SANS}`; g.fillText(opt.name.toUpperCase(), CX, 900); }
+    if (opt.credit) { g.font = `italic 300 18px ${SANS}`; g.fillText(W(T.made) + ' Arly Diaries', CX, 985); }
     g.restore();
   }
   function drawFrame(g, data, scenes, time, opt) {
@@ -329,7 +327,7 @@
       if (lt < introEnd) drawIntro(g, opt, Math.min(ease(lt / 0.3 + 0.4), 1 - ease((lt - (introEnd - 0.3)) / 0.3)));
       else if (sc.stop) drawStop(g, sc.stop, sc.stopNew || introEnd ? ease((lt - introEnd) / 0.25) : 1);
       handleMark(g, opt);
-    } else if (sc.kind === 'recap') { drawRecap(g, opt, sc.list, lt); if (opt.owner) { g.save(); shade(g, true); g.fillStyle = '#fff'; g.textAlign = 'center'; g.globalAlpha = .9; g.font = `italic 300 19px ${SANS}`; g.fillText('Arly Diaries', CX, 1048); g.restore(); } }
+    } else if (sc.kind === 'recap') { drawRecap(g, opt, sc.list, lt); if (opt.credit) { g.save(); shade(g, true); g.fillStyle = '#fff'; g.textAlign = 'center'; g.globalAlpha = .9; g.font = `italic 300 19px ${SANS}`; g.fillText('Arly Diaries', CX, 1048); g.restore(); } }
     else drawEnd(g, opt, lt);
     g.restore();
   }
@@ -364,6 +362,7 @@
     const opt = {owner: ownerView(), recap: !!($('reelRecap') || {checked: true}).checked, day: dd.day,
       l1: String(($('reelL1') || {}).value || W(T.l1).replace('{n}', dd.day)).trim(), l2: String(($('reelL2') || {}).value || W(T.l2)).trim(), big: String(($('reelBig') || {}).value || dd.area).trim().toUpperCase()};
     store.set('ad-reelRecap', opt.recap); saveStops();
+    opt.credit = !!($('reelCredit') || {}).checked; store.set('ad-reelCredit', opt.credit);
     if (!opt.owner) { opt.name = String(($('reelName') || {}).value || '').trim().slice(0, 40); opt.credit = !!($('reelCredit') || {}).checked; store.set('ad-reelName', opt.name); store.set('ad-reelCredit', opt.credit); }
     const pv = $('reelPrev'); if (pv) pv.pause();
     let actx = null, dest = null; const pool = [];
@@ -501,9 +500,8 @@
       <input type="text" class="reel-in" id="reelL2" maxlength="40" value="${esc(store.get('ad-reelL2', '') || W(T.l2))}">
       <input type="text" class="reel-in" id="reelBig" maxlength="24" value="${esc(dayData().area.toUpperCase())}">
       <label class="reel-opt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="reelRecap" ${store.get('ad-reelRecap', true) ? 'checked' : ''}> ${W(T.recapOpt)}</label>
-      ${owner ? `<p class="muted" style="margin:10px 0 0;font-size:14px">✨ ${W(T.owner)}</p>`
-        : `<label class="reel-opt">${W(T.name)}<input type="text" id="reelName" maxlength="40" placeholder="@yourname" value="${esc(store.get('ad-reelName', ''))}"></label>
-           <label class="reel-opt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="reelCredit" ${store.get('ad-reelCredit', false) ? 'checked' : ''}> ${W(T.credit)}</label>`}
+      ${owner ? '' : `<label class="reel-opt">${W(T.name)}<input type="text" id="reelName" maxlength="40" placeholder="@yourname" value="${esc(store.get('ad-reelName', ''))}"></label>`}
+      <label class="reel-opt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="reelCredit" ${store.get('ad-reelCredit', false) ? 'checked' : ''}> ${W(T.credit)}</label>
       <p class="muted" id="reelMsg" role="status" style="margin:8px 0 0"></p><canvas id="reelCanvas" width="720" height="1280"></canvas><div id="reelOut"></div>`;
     document.body.appendChild(sheet); renderSkip(); renderStops();
     loadImg('hero-kyoto.jpg').then(i => { hero = i; preview(); });
