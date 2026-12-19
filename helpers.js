@@ -213,6 +213,7 @@ const CONV = {
   me:{en:'🎙 Me', es:'🎙 Yo', it:'🎙 Io', pt:'🎙 Eu', fr:'🎙 Moi', de:'🎙 Ich'},
   them:{en:'🎙 Them', es:'🎙 Ellos', it:'🎙 Loro', pt:'🎙 A pessoa', fr:'🎙 L’autre', de:'🎙 Gegenüber'},
   pw:{en:'Tap and talk, either of you. The app hears who’s speaking, translates it and says it out loud.', es:'Toca y habla, cualquiera de los dos. La app reconoce quién habla, traduce y lo dice en voz alta.', it:'Tocca e parla, chiunque dei due. L’app capisce chi parla, traduce e lo dice ad alta voce.', pt:'Toque e fale, qualquer um de vocês. O app reconhece quem fala, traduz e fala em voz alta.', fr:'Touchez et parlez, l’un ou l’autre. L’app reconnaît qui parle, traduit et le dit à voix haute.', de:'Tippen und sprechen, ihr beide. Die App erkennt, wer spricht, übersetzt und sagt es laut.'},
+  scan:{en:'📷 Scan a menu or sign', es:'📷 Escanear un menú o letrero', it:'📷 Scansiona un menù o cartello', pt:'📷 Escanear um cardápio ou placa', fr:'📷 Scanner un menu ou un panneau', de:'📷 Speisekarte oder Schild scannen'},
   type:{en:'⌨️ Type, or pick who’s talking', es:'⌨️ Escribir, o elegir quién habla', it:'⌨️ Scrivi, o scegli chi parla', pt:'⌨️ Digitar, ou escolher quem fala', fr:'⌨️ Écrire, ou choisir qui parle', de:'⌨️ Tippen, oder wählen, wer spricht'},
   smart:{en:'🎙 Tap & talk', es:'🎙 Toca y habla', it:'🎙 Tocca e parla', pt:'🎙 Toque e fale', fr:'🎙 Touchez et parlez', de:'🎙 Tippen & sprechen'},
   smartS:{en:'Either of you. The app knows who’s speaking', es:'Cualquiera de los dos. La app sabe quién habla', it:'Chiunque dei due. L’app capisce chi parla', pt:'Qualquer um de vocês. O app sabe quem está falando', fr:'L’un ou l’autre. L’app sait qui parle', de:'Ihr beide. Die App erkennt, wer spricht'},
@@ -224,7 +225,7 @@ function renderConvBar() {
   const meThem = `<button class="cv cv-me" data-conv="me">${hl(CONV.me)}<small>${hl(CONV.lang)}</small></button><button class="cv cv-them" data-conv="them">${hl(CONV.them)}<small lang="ja">日本語</small></button>`;
   if (window.ARLY_WEB) {
     el.innerHTML = `<h3 style="font-size:24px;margin:0">${hl(CONV.h)}</h3><p class="muted" style="margin:4px 0 10px">${hl(CONV.pw)}</p>
-    <div class="smartrow"><button class="smartmic" id="smartMic">${hl(CONV.smart)}<small>${hl(CONV.smartS)}</small></button><button class="ghost f2fbtn" id="f2fBtn">${hl(CONV.f2f)}</button></div><p class="muted" id="smartStatus" role="status" style="margin:8px 0 0"></p>`;
+    <div class="smartrow"><button class="smartmic" id="smartMic">${hl(CONV.smart)}<small>${hl(CONV.smartS)}</small></button><button class="ghost f2fbtn" id="f2fBtn">${hl(CONV.f2f)}</button><label class="ghost f2fbtn scanbtn">${hl(CONV.scan)}<input type="file" id="ph2" accept="image/*" capture="environment" hidden></label></div><p class="muted" id="smartStatus" role="status" style="margin:8px 0 0"></p>`;
     const sm = document.getElementById('convSmall'); if (sm) sm.innerHTML = `<div class="convsmall">${meThem}</div>`;
     const ts = document.getElementById('typeSum'); if (ts) ts.textContent = hl(CONV.type);
     return;
