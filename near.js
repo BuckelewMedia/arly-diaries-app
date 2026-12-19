@@ -256,7 +256,6 @@ async function renderNext() {
   }
   let T0 = {}; try { T0 = getTrip(); } catch (e) {}
   box.innerHTML = `<p class="muted" style="margin:0 0 6px"><a href="#trips">${esc(nf('from', {p: T0.name || '', d: S.day + 1}))}</a></p><span class="fl">${nl('next')} · ${i + 1}/${list.length}</span><h3 style="margin:2px 0">${esc(n)}</h3>${j || h ? `<div class="sc-h" lang="ja">${esc(j || h)}</div>` : ''}${live}
-  <button class="navbtn" id="nearAskAI" style="width:100%;border:0">🤖 ${nl('ask')}<small class="nb-s">${esc(nl('aiP'))}</small></button>
   <a class="ghost gmapsbtn" href="${navLink}" target="_blank" rel="noopener">${hl(HX.gmaps)}</a>
   <div class="row" style="margin-top:8px"><button class="ghost" id="nearSay">${nl('sayIt')}</button><button class="ghost" data-nearidx="1">${nl('here')}</button>${i > 0 ? `<button class="ghost" data-nearidx="-1">${nl('back')}</button>` : ''}</div>
   <div class="row" style="margin-top:8px"><button class="ghost" id="nearLost">${nl('lost')}</button>${NEAR.pos && 'DeviceOrientationEvent' in window && NEAR.heading == null ? `<button class="ghost" id="nearCompass">${nl('compass')}</button>` : ''}</div>`;
