@@ -13,7 +13,9 @@
     add: {en: '📷 Add photos & clips', es: '📷 Agregar fotos y clips', it: '📷 Aggiungi foto e clip', pt: '📷 Adicionar fotos e clipes', fr: '📷 Ajouter photos et clips', de: '📷 Fotos & Clips hinzufügen'},
     make: {en: '🎬 Make my reel', es: '🎬 Crear mi reel', it: '🎬 Crea il mio reel', pt: '🎬 Criar meu reel', fr: '🎬 Créer mon reel', de: '🎬 Reel erstellen'},
     making: {en: 'Making your reel… keep this screen open', es: 'Creando tu reel… deja esta pantalla abierta', it: 'Creo il reel… tieni aperta la schermata', pt: 'Criando seu reel… deixe esta tela aberta', fr: 'Création du reel… gardez l’écran ouvert', de: 'Reel wird erstellt… Bildschirm offen lassen'},
-    opening: {en: 'Opening your photos and clips…', es: 'Abriendo tus fotos y clips…', it: 'Apro foto e clip…', pt: 'Abrindo suas fotos e clipes…', fr: 'Ouverture de vos photos et clips…', de: 'Fotos und Clips werden geöffnet…'},
+    opening: {en: 'Opening {n} of {t}…', es: 'Abriendo {n} de {t}…', it: 'Apro {n} di {t}…', pt: 'Abrindo {n} de {t}…', fr: 'Ouverture {n} sur {t}…', de: 'Öffne {n} von {t}…'},
+    finding: {en: 'finding the best moment', es: 'buscando el mejor momento', it: 'cerco il momento migliore', pt: 'procurando o melhor momento', fr: 'recherche du meilleur moment', de: 'suche den besten Moment'},
+    autoNote: {en: '✨ Started at the steadiest part. Slide to change.', es: '✨ Empieza en la parte más estable. Desliza para cambiar.', it: '✨ Inizia dalla parte più stabile. Scorri per cambiare.', pt: '✨ Começa na parte mais estável. Deslize para mudar.', fr: '✨ Commence à la partie la plus stable. Glissez pour changer.', de: '✨ Startet beim ruhigsten Teil. Zum Ändern schieben.'},
     share: {en: '📤 Share', es: '📤 Compartir', it: '📤 Condividi', pt: '📤 Compartilhar', fr: '📤 Partager', de: '📤 Teilen'},
     save: {en: '⬇️ Save video', es: '⬇️ Guardar video', it: '⬇️ Salva video', pt: '⬇️ Salvar vídeo', fr: '⬇️ Enregistrer la vidéo', de: '⬇️ Video speichern'},
     nosupport: {en: 'This browser can’t record video. Try Safari on iPhone or Chrome.', es: 'Este navegador no puede grabar video. Prueba Safari en iPhone o Chrome.', it: 'Questo browser non registra video. Prova Safari su iPhone o Chrome.', pt: 'Este navegador não grava vídeo. Tente o Safari no iPhone ou o Chrome.', fr: 'Ce navigateur ne peut pas enregistrer de vidéo. Essayez Safari sur iPhone ou Chrome.', de: 'Dieser Browser kann kein Video aufnehmen. Versuch Safari auf dem iPhone oder Chrome.'},
@@ -65,35 +67,82 @@
     v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';
     return v;
   }
-  // Reads a clip's length and a small thumbnail, then lets the phone free it again.
-  async function probeVideo(url) {
-    const v = mkVideo(); v.muted = true; v.preload = 'metadata'; document.body.appendChild(v); v.src = url;
+  // Reads a clip's length and thumbnail, and finds its best moment: where the picture is
+  // steady and sharp (people often start recording a little shaky). All on the phone, nothing uploaded.
+  function frameStats(v, c, g) {
+    g.drawImage(v, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height).data, w = c.width, h = c.height, gray = new Float32Array(w * h);
+    let sum = 0;
+    for (let i = 0; i < w * h; i++) { const y = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; gray[i] = y; sum += y; }
+    let lap = 0, n = 0;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, l = 4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - w] - gray[i + w]; lap += l * l; n++; }
+    return {gray, sharp: n ? lap / n : 0, bright: sum / (w * h)};
+  }
+  function bestStart(samples, dur, len) {
+    if (samples.length < 3) return 0;
+    const maxS = Math.max(...samples.map(x => x.sharp)) || 1, maxM = Math.max(...samples.map(x => x.motion)) || 1;
+    if (maxS < 1) return 0; // frames couldn't be read: keep the start
+    const sc = samples.map(x => ({t: x.t, v: x.sharp / maxS - 0.9 * (x.motion / maxM) - (x.bright < 18 ? 0.6 : 0)}));
+    const last = Math.max(0, Math.min(dur - len, samples[samples.length - 1].t));
+    let best = 0, bestV = -1e9;
+    for (let s0 = 0; s0 <= last + 0.001; s0 += 0.25) {
+      const inWin = sc.filter(x => x.t >= s0 - 0.01 && x.t <= s0 + len + 0.01); if (!inWin.length) continue;
+      const v = inWin.reduce((a, x) => a + x.v, 0) / inWin.length - s0 * 0.01; // tiny nudge toward earlier
+      if (v > bestV + 0.02) { bestV = v; best = s0; }
+    }
+    return Math.round(best * 4) / 4;
+  }
+  async function probeVideo(url, len, onStep) {
+    const v = mkVideo(); v.muted = true; v.preload = 'auto'; document.body.appendChild(v); v.src = url;
     try {
-      if (!(await once(v, 'loadedmetadata', 8000)) || !isFinite(v.duration) || v.duration <= 0) return null;
-      const dur = v.duration; let thumb = '';
-      v.currentTime = Math.min(0.5, dur / 2);
-      if (await once(v, 'seeked', 4000)) {
-        try { const c = document.createElement('canvas'), k = 120 / Math.max(v.videoWidth, v.videoHeight || 1); c.width = Math.max(1, Math.round(v.videoWidth * k)); c.height = Math.max(1, Math.round(v.videoHeight * k)); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); thumb = c.toDataURL('image/jpeg', 0.7); } catch (e) {}
+      if (!(await once(v, 'loadedmetadata', 10000)) || !isFinite(v.duration) || v.duration <= 0) return null;
+      const dur = v.duration; let thumb = '', start = 0, auto = false;
+      const w = 64, hgt = Math.max(16, Math.round(64 * (v.videoHeight || 16) / (v.videoWidth || 9)));
+      const c = document.createElement('canvas'); c.width = w; c.height = Math.min(hgt, 128); const g = c.getContext('2d', {willReadFrequently: true});
+      const useLen = Math.min(len, dur);
+      if (dur > useLen + 0.6) {
+        // Look through the first ~10 seconds, about every half second (at most 16 looks)
+        const span = Math.min(dur, 10), step = Math.max(0.5, span / 16), samples = [];
+        let prev = null;
+        for (let t = 0.1; t < span; t += step) {
+          v.currentTime = Math.min(t, dur - 0.05);
+          if (!(await once(v, 'seeked', 3000))) break;
+          try {
+            const st = frameStats(v, c, g); let motion = 0;
+            if (prev) { let m = 0; for (let i = 0; i < st.gray.length; i++) m += Math.abs(st.gray[i] - prev[i]); motion = m / st.gray.length; }
+            samples.push({t, sharp: st.sharp, motion, bright: st.bright}); prev = st.gray;
+          } catch (e) { break; }
+          onStep && onStep();
+        }
+        if (samples.length > 1) samples[0].motion = samples[1].motion;
+        start = bestStart(samples, dur, useLen); auto = start > 0;
       }
-      return {dur, thumb};
+      v.currentTime = Math.min(start + Math.min(0.5, useLen / 2), dur - 0.05);
+      if (await once(v, 'seeked', 4000)) {
+        try { const t = document.createElement('canvas'), k = 120 / Math.max(v.videoWidth, v.videoHeight || 1); t.width = Math.max(1, Math.round(v.videoWidth * k)); t.height = Math.max(1, Math.round(v.videoHeight * k)); t.getContext('2d').drawImage(v, 0, 0, t.width, t.height); thumb = t.toDataURL('image/jpeg', 0.7); } catch (e) {}
+      }
+      return {dur, thumb, start, auto};
     } finally { v.removeAttribute('src'); try { v.load(); } catch (e) {} v.remove(); }
   }
   async function addFiles(files) {
     const msg = $('reelMsg'); let over = false, bad = false;
-    msg.textContent = W(T.opening);
-    for (const f of files) {
-      if (items.length >= MAX) { over = true; break; }
+    const room = Math.max(0, MAX - items.length), list = files.slice(0, room); over = files.length > room;
+    for (let k = 0; k < list.length; k++) {
+      const f = list[k], label = W(T.opening).replace('{n}', k + 1).replace('{t}', list.length);
+      msg.textContent = label;
       const isVid = /^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name || '');
       const url = URL.createObjectURL(f);
       if (isVid) {
-        const m = await probeVideo(url);
+        let dots = 0;
+        const m = await probeVideo(url, 3, () => { dots = (dots + 1) % 4; msg.textContent = label + ' ' + W(T.finding) + '.'.repeat(dots + 1); });
         if (!m) { bad = true; URL.revokeObjectURL(url); continue; }
         const len = Math.min(3, m.dur);
-        items.push({type: 'vid', url, dur: m.dur, len, start: 0, thumb: m.thumb});
+        items.push({type: 'vid', url, dur: m.dur, len, start: Math.min(m.start, Math.max(0, m.dur - len)), auto: m.auto, thumb: m.thumb});
       } else {
         const img = await loadImg(url);
         if (img) items.push({type: 'img', url, img, thumb: url}); else bad = true;
       }
+      renderItems();
     }
     lastBlob = null; if ($('reelOut')) $('reelOut').innerHTML = '';
     renderItems();
@@ -102,7 +151,7 @@
   const fmt = s => (Math.round(s * 10) / 10).toString().replace(/\.0$/, '') + 's';
   function renderItems() {
     const L = $('reelItems'); if (!L) return;
-    L.innerHTML = items.map((it, i) => `<div class="ri${i === sel ? ' on' : ''}" data-ri="${i}">${it.thumb ? `<img src="${esc(it.thumb)}" alt="">` : '<span class="ri-v">🎬</span>'}${it.type === 'vid' ? `<em>▶ ${fmt(it.len)}</em>` : ''}<button class="ri-x" data-rx="${i}" aria-label="${esc(W(T.remove))}">✕</button>${i > 0 ? `<button class="ri-l" data-rl="${i}" aria-label="${esc(W(T.earlier))}">‹</button>` : ''}</div>`).join('');
+    L.innerHTML = items.map((it, i) => `<div class="ri${i === sel ? ' on' : ''}" data-ri="${i}">${it.thumb ? `<img src="${esc(it.thumb)}" alt="">` : '<span class="ri-v">🎬</span>'}${it.type === 'vid' ? `<em>${it.auto ? '✨' : '▶'} ${fmt(it.len)}</em>` : ''}<button class="ri-x" data-rx="${i}" aria-label="${esc(W(T.remove))}">✕</button>${i > 0 ? `<button class="ri-l" data-rl="${i}" aria-label="${esc(W(T.earlier))}">‹</button>` : ''}</div>`).join('');
     const p = items.filter(x => x.type === 'img').length, v = items.length - p;
     $('reelCount').textContent = items.length ? W(T.count).replace('{p}', p).replace('{v}', v) + (v ? ' · ' + W(T.hint) : '') : '';
     $('reelAddLbl').style.display = items.length >= MAX ? 'none' : '';
@@ -116,6 +165,7 @@
     const maxStart = Math.max(0, it.dur - it.len);
     box.innerHTML = `<video id="reelPrev" muted playsinline webkit-playsinline loop style="width:100%;max-height:260px;border-radius:14px;background:#000;object-fit:contain"></video>
       <label style="display:block;margin:8px 0 2px;font-weight:600">${esc(W(T.start))}: <span id="reelStartV">${fmt(it.start)}</span></label>
+      ${it.auto ? `<p class="muted" style="margin:0 0 4px;font-size:13px">${esc(W(T.autoNote))}</p>` : ''}
       <input type="range" id="reelStart" min="0" max="${maxStart.toFixed(2)}" step="0.1" value="${it.start.toFixed(2)}" style="width:100%" ${maxStart <= 0 ? 'disabled' : ''}>
       <div class="row" style="gap:6px;align-items:center;margin-top:6px"><b>${esc(W(T.len))}</b>${LENS.filter(n => n <= Math.max(2, it.dur + 0.05)).map(n => `<button class="${Math.abs(it.len - Math.min(n, it.dur)) < 0.05 ? '' : 'ghost'}" data-len="${n}" style="min-height:36px;padding:0 14px">${n}s</button>`).join('')}</div>`;
     const v = $('reelPrev'); v.src = it.url;
@@ -365,7 +415,7 @@
     if (tile && !busy) { const i = +tile.dataset.ri; sel = sel === i || items[i].type !== 'vid' ? -1 : i; renderItems(); }
   });
   document.addEventListener('input', e => {
-    if (e.target.id === 'reelStart') { const it = items[sel]; if (!it) return; it.start = +e.target.value; $('reelStartV').textContent = fmt(it.start); const v = $('reelPrev'); if (v) v.currentTime = it.start; lastBlob = null; $('reelOut').innerHTML = ''; }
+    if (e.target.id === 'reelStart') { const it = items[sel]; if (!it) return; it.start = +e.target.value; it.auto = false; $('reelStartV').textContent = fmt(it.start); const v = $('reelPrev'); if (v) v.currentTime = it.start; lastBlob = null; $('reelOut').innerHTML = ''; }
   });
   document.addEventListener('change', e => { if (e.target.id === 'reelFiles') { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); } });
 })();
