@@ -10,16 +10,16 @@ small{font-size:13px}
 
 /* Cinematic hero from Arly's own footage */
 .hero-photo{position:relative;overflow:hidden;background:#1d1712;min-height:360px;display:flex;align-items:flex-end}
-.hero-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;animation:heroIn 1.6s ease-out both}
+.hero-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:37% 45%;animation:heroIn 1.6s ease-out both}
 .hero-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(29,23,18,0) 30%,rgba(29,23,18,.55) 62%,rgba(29,23,18,.88) 100%)}
-.hero-photo .wrap{position:relative;z-index:1;color:#fffaf3;padding-block:120px 58px}
+.hero-photo .wrap{position:relative;z-index:1;color:#fffaf3;padding-block:130px 64px}
 .hero-photo h2{color:#fffaf3;font-size:clamp(36px,9vw,54px);text-shadow:0 2px 18px rgba(0,0,0,.35)}
 .hero-photo p{color:#f0e6da;font-size:16px;max-width:520px}
 .hero-kicker{display:inline-block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:#f0dbd2;margin-bottom:8px}
 @keyframes heroIn{from{transform:scale(1.08);opacity:.6}to{transform:scale(1);opacity:1}}
 
 /* Today card */
-.today{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin:-34px 0 14px;position:relative;z-index:2;box-shadow:0 14px 34px rgba(46,37,30,.14)}
+.today{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin:-26px 0 14px;position:relative;z-index:2;box-shadow:0 14px 34px rgba(46,37,30,.14)}
 .today .tk{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--green)}
 .today h3{font-size:24px;margin:4px 0 10px}
 .today .now,.today .next{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -67,7 +67,7 @@ details.sugs[open]>*:not(summary){animation:fadeUp .28s ease both}
 
 /* Welcome */
 #welcome{position:fixed;inset:0;z-index:600;background:#1d1712;color:#fffaf3;display:flex;flex-direction:column}
-#welcome .wimg{flex:1;min-height:0;background:url(hero-kyoto.jpg) center 30%/cover;position:relative}
+#welcome .wimg{flex:1;min-height:0;background:url(hero-kyoto.jpg) 37% 45%/cover;position:relative}
 #welcome .wimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(29,23,18,0) 40%,#1d1712 100%)}
 #welcome .wbody{padding:6px 24px calc(22px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;width:100%}
 #welcome h2{font-family:"Cormorant Garamond",serif;font-size:38px;line-height:1.05;margin:0 0 8px;color:#fffaf3}
