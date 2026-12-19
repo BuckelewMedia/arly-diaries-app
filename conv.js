@@ -164,7 +164,7 @@ Reply with only this JSON: {"speaker":"","heard":"","japanese":"","meaning":""}`
       else window.renderConvBar && renderConvBar();
     },
     level(v) { const b = this.btn(); if (b) b.style.setProperty('--lv', Math.min(1, v * 12).toFixed(2)); },
-    msg(m) { const st = document.getElementById('status'); if (st) st.textContent = m; if (m && window.flash) flash(m, 7000); },
+    msg(m) { const st = document.getElementById('smartStatus'); if (st) st.textContent = m; if (m && window.flash) flash(m, 7000); },
     show() { const el = document.getElementById('latestTurn'); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
   };
 
@@ -199,6 +199,8 @@ Reply with only this JSON: {"speaker":"","heard":"","japanese":"","meaning":""}`
 
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.smart) { const sm = document.getElementById('smartMic'); if (sm) { sm.scrollIntoView({behavior: 'smooth', block: 'center'}); sm.click(); } return; }
+    if (b.dataset.f2f) { openF2F(); return; }
     if (b.id === 'smartMic') { if (rec && pageUI.stopFn) pageUI.stopFn(); else if (b.dataset.st !== 'thinking') talkOnce(pageUI); }
     else if (b.id === 'f2fBtn') openF2F();
     else if (b.id === 'f2Close') closeF2F();
