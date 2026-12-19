@@ -12,8 +12,9 @@
     return {
       async json(prompt, opts) {
         const images = opts && opts.images && opts.images.length ? await Promise.all(opts.images.slice(0, 3).map(toJpeg)) : undefined;
-        const r = await fetch(cfg.AI_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt, fast: !!(opts && opts.fast), audio: (opts && opts.audio) || undefined, images})});
+        const r = await fetch(cfg.AI_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt, fast: !!(opts && opts.fast), audio: (opts && opts.audio) || undefined, images, pass: window.arlyBeta ? arlyBeta.pass() : undefined})});
         let d = null; try { d = await r.json(); } catch (e) {}
+        if (r.status === 403 && d && d.error === 'pass') { if (window.arlyBeta) arlyBeta.lock(); throw Object.assign(new Error('Claim your free beta spot to use Arly AI'), {code: 'ai_pass'}); }
         if (!r.ok) throw Object.assign(new Error((d && d.error) || ('AI service error ' + r.status)), {code: 'ai_' + r.status});
         if (d && d.error) throw new Error(d.error);
         window.ARLY_AI_V = (d && d.v) || 1;
@@ -54,7 +55,7 @@
         let d = vcache.get(key);
         if (!d) {
           const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 4500);
-          const r = await fetch(cfg.AI_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tts: {text, lang}}), signal: ctl.signal});
+          const r = await fetch(cfg.AI_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tts: {text, lang}, pass: window.arlyBeta ? arlyBeta.pass() : undefined}), signal: ctl.signal});
           clearTimeout(timer);
           if (!r.ok) { if (r.status === 400) window.ARLY_NO_NATURAL = true; return false; } // older helper: stop asking
           d = await r.json(); if (!d || !d.audio) return false; vcache.set(key, d);

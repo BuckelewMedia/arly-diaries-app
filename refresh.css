@@ -127,3 +127,19 @@ body.aa-hide .aa-fab{display:none}
 .td-own{display:inline-block;margin-top:12px;font-size:14px;color:var(--green);font-weight:600;text-decoration:none}
 
 .trip-photo{display:block;width:100%;height:clamp(190px,34vh,320px);object-fit:cover;object-position:48% 42%}
+
+#betaGate{position:fixed;inset:0;z-index:700;background:#1d1712;color:#fffaf3;display:flex;flex-direction:column;overflow-y:auto}
+#betaGate .wimg{flex:0 0 34vh;background:url(hero-kyoto.jpg) 37% 45%/cover;position:relative}
+#betaGate .wimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(29,23,18,0) 40%,#1d1712 100%)}
+#betaGate .wbody{padding:8px 24px calc(28px + env(safe-area-inset-bottom));max-width:520px;width:100%;margin:0 auto;box-sizing:border-box}
+#betaGate .bg-k{display:inline-block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:#f0dbd2}
+#betaGate h2{color:#fffaf3;font-size:clamp(30px,8vw,40px);margin:6px 0 8px}
+#betaGate p{color:#f0e6da;font-size:16px;line-height:1.5;margin:0 0 14px}
+#betaGate label{display:block;font-size:14px;font-weight:600;color:#f0dbd2;margin-bottom:12px}
+#betaGate input{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:50px;border-radius:14px;border:1px solid rgba(255,250,243,.25);background:rgba(255,250,243,.08);color:#fffaf3;font-size:17px;padding:0 14px}
+#betaGate input:focus{outline:2px solid #c9d6b8;outline-offset:1px}
+#betaGate .go{display:block;width:100%;min-height:54px;border:0;border-radius:999px;background:#c9d6b8;color:#1d1712;font-size:17px;font-weight:700;margin-top:6px;cursor:pointer}
+#betaGate .go:disabled{opacity:.6}
+#betaGate .bgErr{color:#ffb4a8;font-size:14px;min-height:0;margin:0 0 6px}
+#betaGate .bgSmall{font-size:13px;color:#cbbfb2;margin:14px 0 0}
+.beta-badge{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:var(--blush,#f3dfd5);color:var(--ink,#2e251e);font-weight:600;font-size:15px}

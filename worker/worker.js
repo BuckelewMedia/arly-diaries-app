@@ -1,9 +1,13 @@
 // Arly Diaries AI helper: a tiny free Cloudflare Worker that sits between the app
 // and Google's Gemini API, so the secret API key never appears in the public app.
+// Version 5: beta tester spots (first 100 free forever), waitlist, AI only for testers.
 // Version 4: photos (menus, signs), natural voices, smart mic (audio), fast mode.
 // Settings (Cloudflare dashboard → Worker → Settings → Variables):
 //   GEMINI_API_KEY  (secret)  your free key from https://aistudio.google.com/apikey
 //   ALLOWED_ORIGIN  (text)    https://buckelewmedia.github.io
+//   ADMIN_KEY       (secret)  your own private password for the owner page (admin.html)
+//   MAX_TESTERS     (text)    optional, defaults to 100
+// Storage binding (Worker → Settings → Bindings → KV namespace): variable name TESTERS
 //   GEMINI_MODEL    (text)    optional, defaults to gemini-4-hydrogen
 //   GEMINI_FAST_MODEL (text)  optional, for live conversation; defaults to gemini-flash-lite-latest
 // Prefer Claude? Add the secret ANTHROPIC_API_KEY instead (from https://console.anthropic.com).
@@ -31,6 +35,13 @@ export default {
       // Optional recorded speech for the smart mic: {data: base64, mime: 'audio/wav'}
       if (b.audio && typeof b.audio.data === 'string' && /^audio\/[a-z0-9.+-]+$/i.test(b.audio.mime || '') && b.audio.data.length < 3000000) audio = {data: b.audio.data, mime: b.audio.mime};
     } catch (e) {}
+    // Beta testers: join, check, owner list. Without the TESTERS storage the app stays open (setup not finished).
+    if (body && (body.join || body.check || body.admin)) return beta(body, env, cors);
+    if (env.TESTERS) {
+      const pass = String(body.pass || '');
+      const isOwner = env.ADMIN_KEY && pass === env.ADMIN_KEY;
+      if (!isOwner && !(pass && await env.TESTERS.get('t:' + pass))) return json({error: 'pass', v: 5}, 403, cors);
+    }
     // Natural voice: {tts: {text, lang}} -> {audio: base64 PCM, rate}
     if (body && body.tts && typeof body.tts.text === 'string') return speakIt(body.tts, env, cors);
     if (!prompt || prompt.length > 12000) return json({error: 'Bad request'}, 400, cors);
@@ -61,13 +72,53 @@ export default {
     if (!r.ok) return json({error: 'AI service error ' + r.status + (why ? ' (' + why.slice(0, 300) + ')' : '')}, 502, cors);
     const data = await r.json();
     const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-    try { return json({result: JSON.parse(text), v: 4}, 200, cors); }
+    try { return json({result: JSON.parse(text), v: 5}, 200, cors); }
     catch (e) {
       const m = text.match(/[\[{][\s\S]*[\]}]/);
-      try { return json({result: JSON.parse(m ? m[0] : 'null'), v: 4}, 200, cors); } catch (e2) { return json({error: 'AI reply was not JSON'}, 502, cors); }
+      try { return json({result: JSON.parse(m ? m[0] : 'null'), v: 5}, 200, cors); } catch (e2) { return json({error: 'AI reply was not JSON'}, 502, cors); }
     }
   }
 };
+async function beta(b, env, cors) {
+  const KV = env.TESTERS, MAX = parseInt(env.MAX_TESTERS || '100', 10) || 100;
+  if (!KV) return json({setup: false, v: 5}, 200, cors);
+  if (b.check) {
+    const pass = String(b.check);
+    if (env.ADMIN_KEY && pass === env.ADMIN_KEY) return json({ok: true, spot: 0, owner: true, v: 5}, 200, cors);
+    const t = await KV.get('t:' + pass, 'json');
+    return json(t ? {ok: true, spot: t.n, v: 5} : {ok: false, v: 5}, 200, cors);
+  }
+  if (b.join) {
+    const name = String(b.join.name || '').trim().slice(0, 80), email = String(b.join.email || '').trim().toLowerCase().slice(0, 120);
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({error: 'details', v: 5}, 400, cors);
+    const lang = String(b.join.lang || 'en').slice(0, 5);
+    const had = await KV.get('e:' + email);
+    if (had) { const t = await KV.get('t:' + had, 'json'); if (t) return json({pass: had, spot: t.n, back: true, v: 5}, 200, cors); }
+    const count = parseInt(await KV.get('count') || '0', 10), active = parseInt(await KV.get('active') || String(count), 10);
+    if (active >= MAX) {
+      await KV.put('w:' + email, '1', {metadata: {name, email, lang, ts: Date.now()}});
+      return json({full: true, v: 5}, 200, cors);
+    }
+    const n = count + 1, pass = crypto.randomUUID(), rec = {n, name, email, lang, ts: Date.now()};
+    await KV.put('count', String(n)); await KV.put('active', String(active + 1));
+    await KV.delete('w:' + email);
+    await KV.put('t:' + pass, JSON.stringify(rec), {metadata: rec});
+    await KV.put('e:' + email, pass);
+    return json({pass, spot: n, v: 5}, 200, cors);
+  }
+  if (b.admin) {
+    if (!env.ADMIN_KEY || String(b.admin.key || '') !== env.ADMIN_KEY) return json({error: 'key', v: 5}, 403, cors);
+    if (b.admin.remove) {
+      const t = await KV.get('t:' + b.admin.remove, 'json');
+      if (t) { await KV.delete('t:' + b.admin.remove); await KV.delete('e:' + t.email); const a = parseInt(await KV.get('active') || '1', 10); await KV.put('active', String(Math.max(0, a - 1))); }
+      return json({ok: true, v: 5}, 200, cors);
+    }
+    const all = async prefix => { let out = [], cursor; do { const r = await KV.list({prefix, cursor}); out = out.concat(r.keys); cursor = r.list_complete ? null : r.cursor; } while (cursor); return out; };
+    const testers = (await all('t:')).map(k => ({pass: k.name.slice(2), ...(k.metadata || {})})).sort((a, b) => a.n - b.n);
+    const waitlist = (await all('w:')).map(k => k.metadata || {email: k.name.slice(2)}).sort((a, b) => a.ts - b.ts);
+    return json({max: MAX, given: testers.length, testers, waitlist, v: 5}, 200, cors);
+  }
+}
 function json(obj, status, headers) {
   return new Response(JSON.stringify(obj), {status, headers: {...headers, 'Content-Type': 'application/json'}});
 }
@@ -109,7 +160,7 @@ async function speakIt(t, env, cors) {
       const d = await r.json();
       const part = (d?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData || p.inline_data);
       const inl = part && (part.inlineData || part.inline_data);
-      if (inl && inl.data) { const m = /rate=(\d+)/.exec(inl.mimeType || inl.mime_type || ''); return json({audio: inl.data, rate: m ? +m[1] : 24000, v: 4}, 200, cors); }
+      if (inl && inl.data) { const m = /rate=(\d+)/.exec(inl.mimeType || inl.mime_type || ''); return json({audio: inl.data, rate: m ? +m[1] : 24000, v: 5}, 200, cors); }
       why = 'no audio returned';
     } else { try { const e = await r.json(); why = (e.error && e.error.message) || ''; } catch (e) {} if (r.status !== 404 && r.status !== 400) break; }
   }

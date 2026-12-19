@@ -17,3 +17,14 @@ Keeps the AI key secret, so the public app never shows it. Both services have fr
 
 Note: free AI plans have daily limits and may use requests to improve their service.
 Fine for a beta with friends; switch to a paid plan before a public launch.
+
+## Beta testers (version 5): first 100 free forever
+
+1. Cloudflare → Storage & Databases → Workers KV → Create a namespace named `arly-testers`.
+2. Workers & Pages → arly-ai → Settings → Bindings → Add → KV namespace. Variable name `TESTERS`, namespace `arly-testers`.
+3. Settings → Variables and Secrets → Add → Secret named `ADMIN_KEY`, with a private password only you know.
+4. Edit code → paste the latest `worker.js` → Deploy.
+5. Open `admin.html` on the web app, enter the ADMIN_KEY, and tap "Unlock the app on this phone".
+
+Until steps 1–2 are done the app stays open for everyone, so nothing breaks while you set it up.
+Optional text variable `MAX_TESTERS` changes the 100 limit.
