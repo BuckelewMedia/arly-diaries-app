@@ -9,6 +9,11 @@
   const T = {
     today: {en: 'Today', es: 'Hoy', it: 'Oggi', pt: 'Hoje', fr: 'Aujourd’hui', de: 'Heute'},
     start: {en: 'On your trip? Pick your day to see what’s now and next.', es: '¿Ya estás de viaje? Elige tu día para ver qué toca ahora y después.', it: 'Sei in viaggio? Scegli il giorno per vedere cosa c’è ora e dopo.', pt: 'Já está viajando? Escolha seu dia para ver o que vem agora e depois.', fr: 'En voyage ? Choisissez votre jour pour voir le maintenant et la suite.', de: 'Schon unterwegs? Wähle deinen Tag und sieh, was jetzt und danach kommt.'},
+    planH: {en: 'Plan your Japan trip', es: 'Planea tu viaje a Japón', it: 'Pianifica il tuo viaggio in Giappone', pt: 'Planeje sua viagem ao Japão', fr: 'Planifiez votre voyage au Japon', de: 'Plane deine Japanreise'},
+    buildS: {en: 'Answer a few questions and get a day-by-day plan made just for you.', es: 'Responde unas preguntas y recibe un plan día a día hecho para ti.', it: 'Rispondi a qualche domanda e ricevi un piano giorno per giorno fatto per te.', pt: 'Responda algumas perguntas e receba um plano dia a dia feito para você.', fr: 'Répondez à quelques questions et recevez un plan jour par jour rien que pour vous.', de: 'Beantworte ein paar Fragen und erhalte einen Tagesplan nur für dich.'},
+    orArly: {en: 'Or start from one of Arly’s trips', es: 'O empieza con uno de los viajes de Arly', it: 'Oppure parti da un viaggio di Arly', pt: 'Ou comece com uma viagem da Arly', fr: 'Ou partez d’un voyage d’Arly', de: 'Oder starte mit einer Reise von Arly'},
+    custom: {en: 'Open & customize', es: 'Abrir y personalizar', it: 'Apri e personalizza', pt: 'Abrir e personalizar', fr: 'Ouvrir et personnaliser', de: 'Öffnen & anpassen'},
+    onTrip: {en: 'Already on your trip? Pick your day', es: '¿Ya estás de viaje? Elige tu día', it: 'Già in viaggio? Scegli il tuo giorno', pt: 'Já está viajando? Escolha seu dia', fr: 'Déjà en voyage ? Choisissez votre jour', de: 'Schon unterwegs? Wähle deinen Tag'},
     own: {en: 'Want your own trip instead?', es: '¿Prefieres tu propio viaje?', it: 'Preferisci un viaggio tutto tuo?', pt: 'Prefere sua própria viagem?', fr: 'Envie de votre propre voyage ?', de: 'Lieber eine eigene Reise?'},
     build: {en: 'Build my trip with Arly AI', es: 'Crear mi viaje con Arly AI', it: 'Crea il mio viaggio con Arly AI', pt: 'Criar minha viagem com a Arly AI', fr: 'Créer mon voyage avec Arly AI', de: 'Meine Reise mit Arly AI planen'},
     myAi: {en: 'My Arly AI trip', es: 'Mi viaje de Arly AI', it: 'Il mio viaggio Arly AI', pt: 'Minha viagem Arly AI', fr: 'Mon voyage Arly AI', de: 'Meine Arly-AI-Reise'},
@@ -71,8 +76,12 @@
     const ai = st().get('aiTrip', null);
     if (ai && Array.isArray(ai.days) && ai.days.length) tpls.unshift({id: 'ai', name: '✨ ' + (ai.title || W(T.myAi))});
     if (!td) {
-      el.innerHTML = `<div class="today"><span class="tk">${W(T.today)}</span><p style="margin:6px 0 10px">${W(T.start)}</p><div class="row" style="gap:8px;flex-wrap:wrap"><select id="tdTrip" aria-label="Trip">${tpls.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select><select id="tdDay" aria-label="${W(T.day)}"></select><button id="tdStart">${W(T.begin)}</button></div>
-      <div class="td-build"><span>${W(T.own)}</span><a class="ghost tdbtn" href="#build">✨ ${W(T.build)}</a></div></div>`;
+      const opts = tpls.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+      el.innerHTML = `<div class="today"><span class="tk">${W(T.today)}</span><h3>${W(T.planH)}</h3>
+      <a class="td-ai" href="#build">✨ ${W(T.build)}</a><p class="td-hint">${W(T.buildS)}</p>
+      <div class="td-or"><span>${W(T.orArly)}</span></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><select id="tdTrip" aria-label="Trip">${opts}</select><button class="ghost" id="tdCustom">${W(T.custom)}</button></div>
+      <details class="td-on"><summary>${W(T.onTrip)}</summary><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><select id="tdDay" aria-label="${W(T.day)}"></select><button id="tdStart">${W(T.begin)}</button></div></details></div>`;
       fillDays(); return;
     }
     let trip; try { trip = X().tripOf(td.trip); } catch (e) {}
@@ -86,7 +95,7 @@
     const name = esc((trip.days[td.day] && (trip.days[td.day].a || trip.days[td.day].t)) || trip.name);
     el.innerHTML = `<div class="today"><span class="tk">${W(T.today)} · ${W(T.day)} ${td.day + 1}</span><h3>${name}</h3>
       ${row('now', cur)}${nxt ? row(timed.length ? 'next' : 'first', nxt) : `<p class="muted">${W(T.done)}</p>`}
-      <div class="row" style="gap:8px;flex-wrap:wrap"><button id="tdOpen">${W(T.open)}</button>${td.day < trip.days.length - 1 ? `<button class="ghost" id="tdNext">${W(T.nextDay)}</button>` : ''}<button class="ghost" id="tdChange">${W(T.change)}</button></div></div>`;
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button id="tdOpen">${W(T.open)}</button>${td.day < trip.days.length - 1 ? `<button class="ghost" id="tdNext">${W(T.nextDay)}</button>` : ''}<button class="ghost" id="tdChange">${W(T.change)}</button></div><a class="td-own" href="#build">✨ ${W(T.build)}</a></div>`;
   };
   function fillDays() { const s = $('tdTrip'), d = $('tdDay'); if (!s || !d) return; let n = 1; try { n = X().tripOf(s.value).days.length; } catch (e) {} d.innerHTML = Array.from({length: n}, (_, i) => `<option value="${i}">${W(T.day)} ${i + 1}</option>`).join(''); }
   setInterval(() => { if ((location.hash || '#home') === '#home') window.renderToday(); }, 60000);
@@ -128,6 +137,7 @@
     if (b.id === 'tdStart') { st().set('today', {trip: $('tdTrip').value, day: +$('tdDay').value}); window.renderToday(); }
     else if (b.id === 'tdOpen') { const td = st().get('today', null); if (td) { X().open(td.trip); window.S.day = td.day; X().render(); } }
     else if (b.id === 'tdNext') { const td = st().get('today', null); if (td) { td.day++; st().set('today', td); window.renderToday(); } }
+    else if (b.id === 'tdCustom') { X().open($('tdTrip').value); setTimeout(() => { const e = $('ttEdit'); if (e && !/done|listo|fatto|pronto|termin|fertig/i.test(e.textContent)) e.click(); }, 350); }
     else if (b.id === 'tdChange') { st().set('today', null); window.renderToday(); }
     else if (b.dataset.themePick) { localStorage.setItem('ad-theme', JSON.stringify(b.dataset.themePick)); applyTheme(b.dataset.themePick); renderHub(); }
     else if (b.dataset.hublang) { X().setLang(b.dataset.hublang); renderHub(); window.renderToday(); }
