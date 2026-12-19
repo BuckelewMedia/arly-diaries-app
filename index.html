@@ -362,13 +362,14 @@ textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:1
       <div class="rate" style="margin-top:12px"><label class="muted" for="rate">Rate: ¥ per $1 (as of Dec 17, 2026; edit anytime)</label><input id="rate" inputmode="decimal" value="161.56"></div>
       
     </div>
-    <div class="card" id="yenCard">
-      <h3 style="font-size:24px">Getting yen: best rates</h3>
-      <p class="muted" style="margin:4px 0 10px">Checked Dec 17, 2026. Rates change daily, so compare a shop’s posted USD rate with the live rate on Wise or XE before you hand over cash.</p>
+    <h3 style="font-size:24px;margin:22px 0 4px">Where to book</h3><p class="muted" style="margin:0 0 10px">Tap a category to open it.</p>
+    <details class="sugs" id="yenCard"><summary>💴 Getting yen: best rates<span class="sg-o">▾</span></summary>
+      <p class="muted" style="margin:0 0 10px">Checked Dec 17, 2026. Rates change daily, so compare a shop’s posted USD rate with the live rate on Wise or XE before you hand over cash.</p>
       <div id="yenList"></div>
-    </div>
+    </details>
+    <div id="links" class="res-l"></div>
+    <p class="sample">Affiliate links get added at launch, with a clear disclosure.</p>
     <a class="tpl" href="#shop"><b>Buy before you go home →</b><small>Skincare, snacks, tea and finds from the route</small></a>
-    <div class="card res-l"><h3 style="font-size:24px">Where to book</h3><div id="links"></div><p class="sample">Affiliate links get added at launch, with a clear disclosure.</p></div>
     <a class="tpl" href="#feedback"><b>What do you wish this app had? →</b><small>Share your feedback with Arly</small></a>
   </div>
   </div>
@@ -761,7 +762,9 @@ function renderShop(){
 
 function renderMore(){
  $('quick').innerHTML=[100,500,1000,5000,10000].map(v=>`<button data-yen="${v}">¥${v.toLocaleString()}</button>`).join('');
- $('links').innerHTML=BOOK.map(([c,l])=>`<div class="cat">${esc(tc(c))}</div>`+l.map(([n,d,u])=>`<a href="${u}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><span>${esc(tc(d))}</span></a>`).join('')).join('');
+ const BI={'Flights':'✈️','Stays':'🏨','Tickets & tours':'🎟️','Trains & buses':'🚆','Car rental':'🚗','Luggage':'🧳','Wi-Fi & eSIM':'📶','Food':'🍜','Money & arrival':'💳'};S.openBook=S.openBook||{};
+ $('links').innerHTML=BOOK.map(([c,l])=>`<details class="sugs bookcat" data-bookbox="${esc(c)}"${S.openBook[c]?' open':''}><summary>${BI[c]||'🔗'} ${esc(tc(c))} <small>(${l.length})</small><span class="sg-o">▾</span></summary>`+l.map(([n,d,u])=>`<a href="${u}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><span>${esc(tc(d))}</span></a>`).join('')+'</details>').join('');
+ $('links').querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{S.openBook[d.dataset.bookbox]=d.open}));
  const r=store.get('rate',null);if(r)$('rate').value=r;conv('jpy');
 }
 function num(v){return parseFloat(String(v).replace(/[^0-9.]/g,''))}
