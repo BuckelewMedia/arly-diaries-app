@@ -75,6 +75,9 @@ h2{font:700 24px 'Cormorant Garamond',serif;margin:0 0 10px}
       <input id="pfile" type="file" accept=".json,application/json">
       <p class="muted" id="pmsg" role="status"></p>
     </section>
+    <section class="card" id="umCard" hidden><h2>Form answers to match</h2>
+      <p class="muted">These came through the Google Form, but the name they typed didn’t clearly match one tester. Pick who sent each one and it moves under their name.</p>
+      <div id="um"></div></section>
     <section class="card"><h2>Free-forever testers</h2><div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Name</th><th>Email</th><th>Language</th><th>Joined</th><th></th></tr></thead><tbody id="list"></tbody></table></div></section>
     <section class="card"><h2>Waitlist</h2><div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Joined</th></tr></thead><tbody id="wait"></tbody></table></div></section>
   </div>
@@ -105,8 +108,14 @@ h2{font:700 24px 'Cormorant Garamond',serif;margin:0 0 10px}
     $('cstat').textContent = data.content ? 'Uploaded ' + day(data.content.uploaded) + (data.content.ver ? ' · version ' + data.content.ver : '') : 'Not uploaded yet. Until you upload it, the app uses the copy on the website.';
     $('pstat').textContent = data.personal ? 'Uploaded ' + day(data.personal.uploaded) + ' · ' + data.personal.days + ' days' : 'Not uploaded yet.';
     $('list').innerHTML = data.testers.length ? data.testers.map(t => `<tr><td class="n">${esc(t.n)}</td><td>${esc(t.name)}</td><td><a href="mailto:${esc(t.email)}">${esc(t.email)}</a></td><td>${esc((t.lang || '').toUpperCase())}</td><td>${day(t.ts)}</td><td><button class="rm" data-rm="${esc(t.pass)}" data-nm="${esc(t.name)}">Remove</button></td></tr>
-      <tr class="fbrow"><td></td><td colspan="5"><div class="fb">${(t.notes || []).map((n, i) => `<div class="fbn"><p>${esc(n.text).replace(/\n/g, '<br>')}</p><span class="muted">${n.src === 'app' ? '📱 Sent from the app · ' : '✍️ Added by you · '}${day(n.ts)} · <button class="link" data-fbdel="${esc(t.pass)}" data-i="${i}">Delete</button></span></div>`).join('')}
+      <tr class="fbrow"><td></td><td colspan="5"><div class="fb">${(t.notes || []).map((n, i) => `<div class="fbn"><p>${esc(n.text).replace(/\n/g, '<br>')}</p><span class="muted">${n.src === 'app' ? '📱 Sent from the app · ' : n.src === 'form' ? '📝 Google Form' + (n.as ? ' (signed “' + esc(n.as) + '”)' : '') + ' · ' : '✍️ Added by you · '}${day(n.ts)} · <button class="link" data-fbdel="${esc(t.pass)}" data-i="${i}">Delete</button></span></div>`).join('')}
         <details${(t.notes || []).length ? '' : ' open'}><summary>＋ Add feedback from ${esc(t.name)}</summary><textarea data-fbtext="${esc(t.pass)}" rows="4" placeholder="Paste what they told you (text, Slack, in person)…"></textarea><button class="primary" data-fbsave="${esc(t.pass)}">Save feedback</button></details></div></td></tr>`).join('') : '<tr><td colspan="6" class="muted">No testers yet.</td></tr>';
+    const um = data.unmatched || [];
+    $('umCard').hidden = !um.length;
+    const opts = data.testers.map(t => `<option value="${esc(t.pass)}">${esc(t.n)}. ${esc(t.name)}</option>`).join('');
+    $('um').innerHTML = um.map(u => `<div class="fbn"><p><b>Typed name: “${esc(u.name || 'no name')}”</b> · <span class="muted">${day(u.ts)}</span></p><p>${esc(u.text).replace(/\n/g, '<br>')}</p>
+      <div class="row"><select data-umsel="${esc(u.fid)}" style="min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 10px;font-size:16px;max-width:100%"><option value="">Who sent this?</option>${opts}</select>
+      <button class="primary" data-umgo="${esc(u.fid)}">File under this tester</button><button class="link" data-umx="${esc(u.fid)}">Not a tester · remove</button></div></div>`).join('');
     $('wait').innerHTML = data.waitlist.length ? data.waitlist.map(w => `<tr><td>${esc(w.name)}</td><td><a href="mailto:${esc(w.email)}">${esc(w.email)}</a></td><td>${day(w.ts)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Nobody on the waitlist.</td></tr>';
   }
   function csv(rows, cols, name) {
@@ -152,6 +161,19 @@ h2{font:700 24px 'Cormorant Garamond',serif;margin:0 0 10px}
     if (dl) {
       if (!confirm('Delete this feedback note? This can’t be undone.')) return;
       try { await call({note: {pass: dl.dataset.fbdel, del: +dl.dataset.i}}); await load(); } catch (x) { alert('Couldn’t delete: ' + x.message); }
+      return;
+    }
+    const go = e.target.closest('[data-umgo]'), ux = e.target.closest('[data-umx]');
+    if (go) {
+      const fid = go.dataset.umgo, pass = document.querySelector(`[data-umsel="${CSS.escape(fid)}"]`).value;
+      if (!pass) { alert('Pick who sent it first.'); return; }
+      go.disabled = true; go.textContent = 'Filing…';
+      try { await call({assign: {fid, pass}}); await load(); } catch (x) { alert('Couldn’t file it: ' + x.message); go.disabled = false; go.textContent = 'File under this tester'; }
+      return;
+    }
+    if (ux) {
+      if (!confirm('Remove this form answer from the owner page? It stays in your Google Sheet.')) return;
+      try { await call({dismiss: ux.dataset.umx}); await load(); } catch (x) { alert(x.message); }
       return;
     }
     const b = e.target.closest('[data-rm]'); if (!b) return;
