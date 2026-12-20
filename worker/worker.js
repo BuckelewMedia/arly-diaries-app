@@ -1,5 +1,6 @@
 // Arly Diaries AI helper: a tiny free Cloudflare Worker that sits between the app
 // and Google's Gemini API, so the secret API key never appears in the public app.
+// Version 7: feedback notes saved under each tester on the owner page.
 // Version 6: Arly's private personal trip, sent only to the owner key.
 // Version 5: beta tester spots (first 100 free forever), waitlist, AI only for testers.
 // Version 4: photos (menus, signs), natural voices, smart mic (audio), fast mode.
@@ -37,7 +38,7 @@ export default {
       if (b.audio && typeof b.audio.data === 'string' && /^audio\/[a-z0-9.+-]+$/i.test(b.audio.mime || '') && b.audio.data.length < 3000000) audio = {data: b.audio.data, mime: b.audio.mime};
     } catch (e) {}
     // Beta testers: join, check, owner list. Without the TESTERS storage the app stays open (setup not finished).
-    if (body && (body.join || body.check || body.admin || body.content)) return beta(body, env, cors);
+    if (body && (body.join || body.check || body.admin || body.content || body.feedback)) return beta(body, env, cors);
     if (env.TESTERS) {
       const pass = String(body.pass || '');
       const isOwner = env.ADMIN_KEY && pass === env.ADMIN_KEY;
@@ -89,6 +90,18 @@ async function beta(b, env, cors) {
     const t = await KV.get('t:' + pass, 'json');
     return json(t ? {ok: true, spot: t.n, v: 5} : {ok: false, v: 5}, 200, cors);
   }
+  if (b.feedback) {
+    // A tester's answers from the app's Feedback tab, saved under their name on the owner page.
+    // Sending again replaces their earlier app answers (they can update them anytime).
+    const pass = String(b.feedback.pass || ''), t = pass && await KV.get('t:' + pass, 'json');
+    if (!t) return json({error: 'pass', v: 7}, 403, cors);
+    const text = String(b.feedback.text || '').trim().slice(0, 6000);
+    if (!text) return json({error: 'Nothing to send.', v: 7}, 400, cors);
+    const notes = ((await KV.get('n:' + pass, 'json')) || []).filter(n => n.src !== 'app');
+    notes.push({text, ts: Date.now(), src: 'app'});
+    await KV.put('n:' + pass, JSON.stringify(notes));
+    return json({ok: true, v: 7}, 200, cors);
+  }
   if (b.content) {
     // The full itineraries, guides, shopping list and tips: only for testers (or the owner).
     const pass = String(b.content), owner = env.ADMIN_KEY && pass === env.ADMIN_KEY;
@@ -132,17 +145,28 @@ async function beta(b, env, cors) {
       await KV.put('personal', JSON.stringify(p));
       return json({ok: true, days: p.trip.length, alerts: Array.isArray(p.alerts) ? p.alerts.length : 0, v: 6}, 200, cors);
     }
+    if (b.admin.note) {
+      // Arly's own notes of what a tester told her (text, Slack, in person), kept under that tester
+      const nt = b.admin.note, pass = String(nt.pass || '');
+      if (!(await KV.get('t:' + pass))) return json({error: 'That tester wasn’t found.', v: 7}, 404, cors);
+      const notes = (await KV.get('n:' + pass, 'json')) || [];
+      if (nt.del != null) notes.splice(+nt.del, 1);
+      else { const text = String(nt.text || '').trim().slice(0, 4000); if (!text) return json({error: 'Nothing to save.', v: 7}, 400, cors); notes.push({text, ts: Date.now()}); }
+      await KV.put('n:' + pass, JSON.stringify(notes));
+      return json({ok: true, notes, v: 7}, 200, cors);
+    }
     if (b.admin.remove) {
       const t = await KV.get('t:' + b.admin.remove, 'json');
-      if (t) { await KV.delete('t:' + b.admin.remove); await KV.delete('e:' + t.email); const a = parseInt(await KV.get('active') || '1', 10); await KV.put('active', String(Math.max(0, a - 1))); }
+      if (t) { await KV.delete('t:' + b.admin.remove); await KV.delete('e:' + t.email); await KV.delete('n:' + b.admin.remove); const a = parseInt(await KV.get('active') || '1', 10); await KV.put('active', String(Math.max(0, a - 1))); }
       return json({ok: true, v: 5}, 200, cors);
     }
     const all = async prefix => { let out = [], cursor; do { const r = await KV.list({prefix, cursor}); out = out.concat(r.keys); cursor = r.list_complete ? null : r.cursor; } while (cursor); return out; };
     const testers = (await all('t:')).map(k => ({pass: k.name.slice(2), ...(k.metadata || {})})).sort((a, b) => a.n - b.n);
+    await Promise.all(testers.map(async t => { t.notes = (await KV.get('n:' + t.pass, 'json')) || []; }));
     const waitlist = (await all('w:')).map(k => k.metadata || {email: k.name.slice(2)}).sort((a, b) => a.ts - b.ts);
     const c = await KV.get('content', 'json');
     const pt = await KV.get('personal', 'json');
-    return json({max: MAX, given: testers.length, content: c ? {uploaded: c.uploaded, ver: c.ver || ''} : null, personal: pt ? {uploaded: pt.uploaded, days: pt.trip.length} : null, testers, waitlist, v: 6}, 200, cors);
+    return json({max: MAX, given: testers.length, content: c ? {uploaded: c.uploaded, ver: c.ver || ''} : null, personal: pt ? {uploaded: pt.uploaded, days: pt.trip.length} : null, testers, waitlist, v: 7}, 200, cors);
   }
 }
 function json(obj, status, headers) {
