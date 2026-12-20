@@ -1,5 +1,6 @@
 // Arly Diaries AI helper: a tiny free Cloudflare Worker that sits between the app
 // and Google's Gemini API, so the secret API key never appears in the public app.
+// Version 8: Google Form answers filed under the matching tester's name (sent by the form's Apps Script).
 // Version 7: feedback notes saved under each tester on the owner page.
 // Version 6: Arly's private personal trip, sent only to the owner key.
 // Version 5: beta tester spots (first 100 free forever), waitlist, AI only for testers.
@@ -9,6 +10,7 @@
 //   ALLOWED_ORIGIN  (text)    https://buckelewmedia.github.io
 //   ADMIN_KEY       (secret)  your own private password for the owner page (admin.html)
 //   MAX_TESTERS     (text)    optional, defaults to 100
+//   FORM_KEY        (secret)  the key in the Google Form responses sheet's Apps Script, so form answers reach the owner page
 // Storage binding (Worker → Settings → Bindings → KV namespace): variable name TESTERS
 //   GEMINI_MODEL    (text)    optional, defaults to gemini-4-hydrogen
 //   GEMINI_FAST_MODEL (text)  optional, for live conversation; defaults to gemini-flash-lite-latest
@@ -27,6 +29,11 @@ export default {
       'Vary': 'Origin'
     };
     if (request.method === 'OPTIONS') return new Response(null, {headers: cors});
+    // Google Form answers, sent by the Apps Script in the responses sheet (no browser, so no Origin).
+    if (request.method === 'POST' && !origin && env.FORM_KEY) {
+      let fb = null; try { fb = (await request.clone().json()).formEntry; } catch (e) {}
+      if (fb) return formEntry(fb, env);
+    }
     if (request.method !== 'POST' || !ok) return json({error: 'Not allowed'}, 403, cors);
 
     let prompt = '', fast = false, audio = null, images = [], body = {};
@@ -155,6 +162,17 @@ async function beta(b, env, cors) {
       await KV.put('n:' + pass, JSON.stringify(notes));
       return json({ok: true, notes, v: 7}, 200, cors);
     }
+    if (b.admin.assign) {
+      // File a form answer the helper couldn't match under the tester Arly picks.
+      const a = b.admin.assign, fid = String(a.fid || ''), pass = String(a.pass || '');
+      const u = await KV.get('u:' + fid, 'json');
+      if (!u) return json({error: 'That form answer wasn’t found. Tap Refresh.', v: 8}, 404, cors);
+      if (!(await KV.get('t:' + pass))) return json({error: 'That tester wasn’t found.', v: 8}, 404, cors);
+      await saveFormNote(KV, pass, u);
+      await KV.delete('u:' + fid);
+      return json({ok: true, v: 8}, 200, cors);
+    }
+    if (b.admin.dismiss) { await KV.delete('u:' + String(b.admin.dismiss)); return json({ok: true, v: 8}, 200, cors); }
     if (b.admin.remove) {
       const t = await KV.get('t:' + b.admin.remove, 'json');
       if (t) { await KV.delete('t:' + b.admin.remove); await KV.delete('e:' + t.email); await KV.delete('n:' + b.admin.remove); const a = parseInt(await KV.get('active') || '1', 10); await KV.put('active', String(Math.max(0, a - 1))); }
@@ -163,11 +181,56 @@ async function beta(b, env, cors) {
     const all = async prefix => { let out = [], cursor; do { const r = await KV.list({prefix, cursor}); out = out.concat(r.keys); cursor = r.list_complete ? null : r.cursor; } while (cursor); return out; };
     const testers = (await all('t:')).map(k => ({pass: k.name.slice(2), ...(k.metadata || {})})).sort((a, b) => a.n - b.n);
     await Promise.all(testers.map(async t => { t.notes = (await KV.get('n:' + t.pass, 'json')) || []; }));
+    const unmatched = (await Promise.all((await all('u:')).map(k => KV.get(k.name, 'json')))).filter(Boolean).sort((a, b) => a.ts - b.ts);
     const waitlist = (await all('w:')).map(k => k.metadata || {email: k.name.slice(2)}).sort((a, b) => a.ts - b.ts);
     const c = await KV.get('content', 'json');
     const pt = await KV.get('personal', 'json');
-    return json({max: MAX, given: testers.length, content: c ? {uploaded: c.uploaded, ver: c.ver || ''} : null, personal: pt ? {uploaded: pt.uploaded, days: pt.trip.length} : null, testers, waitlist, v: 7}, 200, cors);
+    return json({max: MAX, given: testers.length, content: c ? {uploaded: c.uploaded, ver: c.ver || ''} : null, personal: pt ? {uploaded: pt.uploaded, days: pt.trip.length} : null, testers, waitlist, unmatched, v: 8}, 200, cors);
   }
+}
+// ---- Google Form answers -> owner page ----
+// The Apps Script sends {formEntry: {key, id, name, ts, answers: [{q, a}]}}. The helper files the
+// answers under the tester whose name matches; if no tester (or more than one) matches, they wait
+// in "Form answers to match" on the owner page so Arly can pick the right person.
+async function formEntry(f, env) {
+  const KV = env.TESTERS, h = {};
+  if (!KV) return json({error: 'storage'}, 500, h);
+  if (String(f.key || '') !== env.FORM_KEY) return json({error: 'key'}, 403, h);
+  const fid = String(f.id || '').replace(/[^0-9A-Za-z:._ -]/g, '').slice(0, 60);
+  const name = String(f.name || '').trim().slice(0, 80);
+  if (!fid) return json({error: 'id'}, 400, h);
+  const lines = (Array.isArray(f.answers) ? f.answers : []).map(x => ({q: String(x && x.q || '').trim().slice(0, 200), a: String(x && x.a || '').trim().slice(0, 3000)})).filter(x => x.q && x.a);
+  const text = lines.map(x => x.q.replace(/\s*[?:]\s*$/, '') + ': ' + x.a).join('\n').slice(0, 6000);
+  if (!text) return json({error: 'empty'}, 400, h);
+  const ts = Number(f.ts) || Date.now(), entry = {fid, name, text, ts};
+  // Already filed under someone (for example, the script was run again)? Update it there.
+  const where = await KV.get('f:' + fid);
+  if (where && await KV.get('t:' + where)) { await saveFormNote(KV, where, entry); return json({ok: true, filed: true}, 200, h); }
+  const all = async prefix => { let out = [], cursor; do { const r = await KV.list({prefix, cursor}); out = out.concat(r.keys); cursor = r.list_complete ? null : r.cursor; } while (cursor); return out; };
+  const testers = (await all('t:')).map(k => ({pass: k.name.slice(2), name: (k.metadata || {}).name || ''}));
+  const pass = matchTester(name, testers);
+  if (pass) { await saveFormNote(KV, pass, entry); await KV.delete('u:' + fid); return json({ok: true, filed: true}, 200, h); }
+  await KV.put('u:' + fid, JSON.stringify(entry));
+  return json({ok: true, filed: false}, 200, h);
+}
+async function saveFormNote(KV, pass, e) {
+  const notes = ((await KV.get('n:' + pass, 'json')) || []).filter(n => n.fid !== e.fid);
+  notes.push({text: e.text, ts: e.ts, src: 'form', fid: e.fid, as: e.name});
+  notes.sort((a, b) => a.ts - b.ts);
+  await KV.put('n:' + pass, JSON.stringify(notes));
+  await KV.put('f:' + e.fid, pass);
+}
+// Same name (ignoring capitals, accents and -san/-sensei) wins. Otherwise a first name, or
+// first + last, that fits exactly one tester. Anything unclear waits for Arly to match by hand.
+function matchTester(name, testers) {
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-_.,]/g, ' ').replace(/\b(san|sensei|chan|kun|sama)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const n = norm(name); if (!n) return null;
+  const exact = testers.filter(t => norm(t.name) === n);
+  if (exact.length === 1) return exact[0].pass;
+  if (exact.length > 1) return null;
+  const words = n.split(' ');
+  const fits = testers.filter(t => { const tw = norm(t.name).split(' '); return tw.length && (words.every(w => tw.includes(w)) || tw.every(w => words.includes(w))); });
+  return fits.length === 1 ? fits[0].pass : null;
 }
 function json(obj, status, headers) {
   return new Response(JSON.stringify(obj), {status, headers: {...headers, 'Content-Type': 'application/json'}});
