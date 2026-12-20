@@ -32,6 +32,11 @@ td a{color:var(--green)}
 .rm{min-height:34px;padding:0 12px;font-size:13px;color:var(--red)}
 h2{font:700 24px 'Cormorant Garamond',serif;margin:0 0 10px}
 .chk{display:flex;gap:8px;align-items:center;font-weight:500}
+  tr.fbrow td{border-top:0;padding-top:0}
+  .fb{padding:0 0 12px}.fbn{background:#f4efe6;border-radius:12px;padding:10px 12px;margin:0 0 8px}.fbn p{margin:0 0 4px;white-space:normal}
+  .fb details summary{cursor:pointer;color:#5d7254;font-weight:600;padding:4px 0}
+  .fb textarea{display:block;width:100%;box-sizing:border-box;margin:6px 0;border:1px solid #e4dcd0;border-radius:12px;padding:10px;font:inherit;font-size:16px}
+  button.link{background:none;border:0;padding:0;color:#a33;font:inherit;cursor:pointer;min-height:0}
 </style>
 </head>
 <body>
@@ -99,7 +104,9 @@ h2{font:700 24px 'Cormorant Garamond',serif;margin:0 0 10px}
     $('left').textContent = data.given >= data.max ? 'All spots are taken. New people go to the waitlist.' : (data.max - data.given) + ' free-forever spots left';
     $('cstat').textContent = data.content ? 'Uploaded ' + day(data.content.uploaded) + (data.content.ver ? ' · version ' + data.content.ver : '') : 'Not uploaded yet. Until you upload it, the app uses the copy on the website.';
     $('pstat').textContent = data.personal ? 'Uploaded ' + day(data.personal.uploaded) + ' · ' + data.personal.days + ' days' : 'Not uploaded yet.';
-    $('list').innerHTML = data.testers.length ? data.testers.map(t => `<tr><td class="n">${esc(t.n)}</td><td>${esc(t.name)}</td><td><a href="mailto:${esc(t.email)}">${esc(t.email)}</a></td><td>${esc((t.lang || '').toUpperCase())}</td><td>${day(t.ts)}</td><td><button class="rm" data-rm="${esc(t.pass)}" data-nm="${esc(t.name)}">Remove</button></td></tr>`).join('') : '<tr><td colspan="6" class="muted">No testers yet.</td></tr>';
+    $('list').innerHTML = data.testers.length ? data.testers.map(t => `<tr><td class="n">${esc(t.n)}</td><td>${esc(t.name)}</td><td><a href="mailto:${esc(t.email)}">${esc(t.email)}</a></td><td>${esc((t.lang || '').toUpperCase())}</td><td>${day(t.ts)}</td><td><button class="rm" data-rm="${esc(t.pass)}" data-nm="${esc(t.name)}">Remove</button></td></tr>
+      <tr class="fbrow"><td></td><td colspan="5"><div class="fb">${(t.notes || []).map((n, i) => `<div class="fbn"><p>${esc(n.text).replace(/\n/g, '<br>')}</p><span class="muted">${n.src === 'app' ? '📱 Sent from the app · ' : '✍️ Added by you · '}${day(n.ts)} · <button class="link" data-fbdel="${esc(t.pass)}" data-i="${i}">Delete</button></span></div>`).join('')}
+        <details${(t.notes || []).length ? '' : ' open'}><summary>＋ Add feedback from ${esc(t.name)}</summary><textarea data-fbtext="${esc(t.pass)}" rows="4" placeholder="Paste what they told you (text, Slack, in person)…"></textarea><button class="primary" data-fbsave="${esc(t.pass)}">Save feedback</button></details></div></td></tr>`).join('') : '<tr><td colspan="6" class="muted">No testers yet.</td></tr>';
     $('wait').innerHTML = data.waitlist.length ? data.waitlist.map(w => `<tr><td>${esc(w.name)}</td><td><a href="mailto:${esc(w.email)}">${esc(w.email)}</a></td><td>${day(w.ts)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Nobody on the waitlist.</td></tr>';
   }
   function csv(rows, cols, name) {
@@ -112,7 +119,7 @@ h2{font:700 24px 'Cormorant Garamond',serif;margin:0 0 10px}
   $('refresh').onclick = load;
   $('logout').onclick = () => { try { localStorage.removeItem('ad-ownerKey'); } catch (e) {} key = ''; $('key').value = ''; $('out').hidden = true; $('login').hidden = false; };
   $('owner').onclick = () => { try { localStorage.setItem('ad-pass', JSON.stringify(key)); localStorage.setItem('ad-spot', JSON.stringify(null)); localStorage.setItem('ad-owner', '1'); } catch (e) {} $('ownerMsg').textContent = 'Done! Opening the app…'; setTimeout(() => { location.href = './#home'; }, 800); };
-  $('csv').onclick = () => data && csv(data.testers, [['Spot', t => t.n], ['Name', t => t.name], ['Email', t => t.email], ['Language', t => t.lang], ['Joined', t => day(t.ts)]], 'Arly Diaries testers.csv');
+  $('csv').onclick = () => data && csv(data.testers, [['Spot', t => t.n], ['Name', t => t.name], ['Email', t => t.email], ['Language', t => t.lang], ['Joined', t => day(t.ts)], ['Feedback', t => (t.notes || []).map(n => day(n.ts) + ': ' + n.text).join(' | ')]], 'Arly Diaries testers.csv');
   $('wcsv').onclick = () => data && csv(data.waitlist, [['Name', w => w.name], ['Email', w => w.email], ['Joined', w => day(w.ts)]], 'Arly Diaries waitlist.csv');
   $('cfile').addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return; $('cmsg').textContent = 'Uploading…';
@@ -135,6 +142,18 @@ h2{font:700 24px 'Cormorant Garamond',serif;margin:0 0 10px}
     e.target.value = '';
   });
   document.addEventListener('click', async e => {
+    const sv = e.target.closest('[data-fbsave]'), dl = e.target.closest('[data-fbdel]');
+    if (sv) {
+      const pass = sv.dataset.fbsave, ta = document.querySelector(`[data-fbtext="${CSS.escape(pass)}"]`), text = ta.value.trim();
+      if (!text) return; sv.disabled = true; sv.textContent = 'Saving…';
+      try { await call({note: {pass, text}}); await load(); } catch (x) { alert('Couldn’t save: ' + x.message); sv.disabled = false; sv.textContent = 'Save feedback'; }
+      return;
+    }
+    if (dl) {
+      if (!confirm('Delete this feedback note? This can’t be undone.')) return;
+      try { await call({note: {pass: dl.dataset.fbdel, del: +dl.dataset.i}}); await load(); } catch (x) { alert('Couldn’t delete: ' + x.message); }
+      return;
+    }
     const b = e.target.closest('[data-rm]'); if (!b) return;
     if (!confirm('Remove ' + b.dataset.nm + ' from the testers? Their spot opens up for someone new, and the app locks for them.')) return;
     try { await call({remove: b.dataset.rm}); load(); } catch (x) { alert(x.message); }
