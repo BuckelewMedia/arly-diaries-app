@@ -107,6 +107,7 @@
     const card = (href, ic, tone, k) => `<a class="hub-card" href="${href}">${arlyIcon(ic, tone)}<span><b>${W(T[k][0])}</b><small>${W(T[k][1])}</small></span></a>`;
     w.innerHTML = `<h2 style="margin:22px 0 4px">${W(T.more)}</h2><p class="muted" style="margin:0">${W(T.moreP)}</p>
       <div class="hub-grid">${card('#tips', 'bulb', '', 'tips')}${card('#alerts', 'bell', '', 'alerts')}${card('#more', 'yen', 'g', 'book')}${card('#shop', 'bag', 't', 'shop')}${card('#feedback', 'chat', 'g', 'fb')}</div>
+      ${window.arlyHelpCard ? window.arlyHelpCard() : ''}
       <div class="card"><b>${W(T.lang)}</b><div class="seg" style="grid-template-columns:repeat(3,1fr);margin-top:8px">${L2.map(([c, n]) => `<button data-hublang="${c}" aria-pressed="${c === LG()}">${n}</button>`).join('')}</div></div>
       <div class="card"><b>${W(T.look)}</b><div class="seg" style="margin-top:8px">${['auto', 'light', 'dark'].map(t => `<button data-theme-pick="${t}" aria-pressed="${th === t}">${W(T[t === 'dark' ? 'night' : t])}</button>`).join('')}</div></div>
       <button class="ghost" id="hubWelcome" style="width:100%;margin:4px 0 20px">${W(T.replay)}</button>`;
