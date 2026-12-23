@@ -12,13 +12,13 @@
 <meta name="apple-mobile-web-app-title" content="Arly Diaries">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f7f1e8,#1b1713);--card:light-dark(#fffaf3,#26201b);--ink:light-dark(#2e251e,#f2e9dd);--soft:light-dark(#75655a,#bcae9f);--line:light-dark(#e5d9ca,#3b322a);--green:light-dark(#5d7254,#a3b996);--brown:light-dark(#6b4f3a,#d9bb9c);--blush:light-dark(#f0dbd2,#46312c);--accent:light-dark(#b0483f,#ec9287);--jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
-h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;line-height:1.08;margin:0}
+h1,h2,h3{font-family:"Shippori Mincho",Georgia,serif;line-height:1.08;margin:0}
 a{color:var(--green)}
 button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px;background:var(--green);color:#fff;font-weight:600}
@@ -34,7 +34,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .scroll button{flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="refresh.css?v=41">
+<link rel="stylesheet" href="refresh.css?v=42">
 </head>
 <body>
 
@@ -95,7 +95,7 @@ header .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 .big p{margin:6px 0 0;opacity:.92}
 .big span{display:inline-flex;margin-top:12px;background:#fff;color:#3f4f38;border-radius:999px;padding:10px 18px;font-weight:600}
 .tpl{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0}
-.tpl b{font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;display:block}
+.tpl b{font-family:"Shippori Mincho",Georgia,serif;font-size:22px;display:block}
 .tpl small{color:var(--soft)}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .tiles a{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-decoration:none;color:var(--ink);font-weight:600;min-height:72px}
@@ -109,7 +109,7 @@ header .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 .warn{background:var(--blush);border-radius:14px;padding:12px 14px;margin:10px 0}
 .kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .kpi div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
-.kpi b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-size:34px;line-height:1}
+.kpi b{display:block;font-family:"Shippori Mincho",Georgia,serif;font-size:34px;line-height:1}
 .bar{margin:8px 0}.bar i{display:block;height:10px;border-radius:6px;background:var(--green);margin-top:4px}
 .back{display:inline-flex;align-items:center;min-height:44px;color:var(--green);text-decoration:none;font-weight:600}
 .viewsw{display:flex;align-items:center;gap:6px;padding-block:0 12px}.viewsw button{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:36px}.viewsw button[aria-pressed=true]{background:#fff;color:var(--green)}.vsnote{font-size:12px;opacity:.8;margin-left:auto}
@@ -329,7 +329,7 @@ textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:1
 .item{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
 .item input{width:24px;height:24px;margin-top:3px;accent-color:var(--green);flex:none}
 .item.done .nm{text-decoration:line-through;color:var(--soft)}
-.cat{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;margin-top:8px}
+.cat{font-family:"Shippori Mincho",Georgia,serif;font-size:24px;margin-top:8px}
 .add{display:flex;gap:8px;margin-top:12px}
 .add input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
 </style>
@@ -439,13 +439,13 @@ nav a[aria-current=page]{color:var(--green);font-weight:600;background:var(--bg)
 .planbox[open] #tripPick{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
 </style>
 <script src="config.js"></script>
-<script src="beta.js?v=41"></script>
-<script src="web-shim.js?v=41"></script>
+<script src="beta.js?v=42"></script>
+<script src="web-shim.js?v=42"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="i18n.js"></script>
 <script src="i18n-more.js"></script>
-<script src="helpers.js?v=41"></script>
-<script src="near.js?v=41"></script>
+<script src="helpers.js?v=42"></script>
+<script src="near.js?v=42"></script>
 <script src="general.js"></script>
 <script src="tips.js"></script>
 <script src="yen.js"></script>
@@ -958,14 +958,14 @@ function start(d){
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<script src="conv.js?v=41"></script>
-<script src="trip-tools.js?v=41"></script>
-<script src="icons.js?v=41"></script>
-<script src="bookings.js?v=41"></script>
-<script src="ask-arly.js?v=41"></script>
-<script src="reel.js?v=41"></script>
-<script src="refresh.js?v=41"></script>
-<script src="teaser.js?v=41"></script>
+<script src="conv.js?v=42"></script>
+<script src="trip-tools.js?v=42"></script>
+<script src="icons.js?v=42"></script>
+<script src="bookings.js?v=42"></script>
+<script src="ask-arly.js?v=42"></script>
+<script src="reel.js?v=42"></script>
+<script src="refresh.js?v=42"></script>
+<script src="teaser.js?v=42"></script>
 <div id="bigOv" hidden role="dialog" aria-modal="true" aria-label="Show to staff"><div class="bo-t"></div><div class="bo-j" lang="ja"></div><div class="bo-h"></div><div class="bo-r"></div><div class="bo-m"></div><div class="row"><button class="ghost spk bo-say" data-say=""></button><button class="bo-x"></button></div></div>
 <style>
 .staff{margin-top:12px;border-top:1px solid var(--line,#e6d6c8);padding-top:10px}
@@ -1003,10 +1003,12 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 .tagok{display:inline-block;font-size:12px;background:#e5eadf;color:#3f4f38;border-radius:999px;padding:2px 8px;margin-left:4px}
 .live{display:flex;gap:16px;align-items:center;background:#e5eadf;border-radius:16px;padding:14px;margin:10px 0;color:#2e251e}
 .live .arrow{font-size:40px;line-height:1;color:var(--green);transform-origin:50% 50%;transition:transform .3s;display:inline-block;rotate:-90deg}
-.ldist{font-size:28px;font-weight:700;font-family:'Cormorant Garamond',serif}
+.ldist{font-size:28px;font-weight:700;font-family:'Shippori Mincho',serif}
 .arr{font-weight:700;color:var(--green)}.big-done{font-size:20px;font-weight:600}
 .aisteps{padding-left:22px;margin:6px 0}.aisteps li{margin:6px 0}
 #bigOv .bo-j,#bigOv .bo-h{white-space:pre-line}
 </style>
+<link rel="stylesheet" href="washi.css?v=42">
+<script src="washi.js?v=42"></script>
 </body>
 </html>

@@ -1,0 +1,96 @@
+/* Washi Paper theme (Dec 2026): warm cream, dark brown ink, muted green and terracotta touches.
+   Loaded last, so it sits on top of the older styles. Night mode uses "Lantern" colors. */
+:root{
+  --bg:light-dark(#F5EFE6,#16110D);
+  --card:light-dark(#FBF8F3,#211A15);
+  --paper:light-dark(#FBF8F3,#211A15);
+  --ink:light-dark(#2B2420,#F3EBDF);
+  --soft:light-dark(#6E6157,#AA9C8D);
+  --muted:light-dark(#6E6157,#AA9C8D);
+  --line:light-dark(#E6DCCF,#3B3029);
+  --green:light-dark(#5E6B4E,#AFBD9C);
+  --brown:light-dark(#3E3029,#E8DCCB);
+  --blush:light-dark(#F1E4DB,#33261F);
+  --accent:light-dark(#A0533F,#E0A75E);
+  --onink:light-dark(#F5EFE6,#16110D);
+  --serif:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+}
+body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+h1,h2,h3,.tpl b,.tplbox>summary{font-family:var(--serif);font-weight:700;letter-spacing:.005em}
+.view h2{font-size:30px;line-height:1.15}
+.view h3{font-size:22px;line-height:1.25}
+
+/* Small uppercase labels, used all over */
+.hero-kicker,.today .tk,.bg-k,.lp-h{letter-spacing:.16em}
+
+/* Header: quiet, on the page color */
+header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
+header .wrap{padding-block:12px}
+.brand h1{color:var(--ink);font-size:24px;letter-spacing:.01em}
+.brand small{color:var(--soft);opacity:1;font-size:11px;letter-spacing:.14em}
+.langbtn{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:13px;letter-spacing:.06em}
+.langpanel{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 18px 40px rgba(43,36,32,.16)}
+.lang button{color:var(--ink)}.lang button small,.lp-h{color:var(--soft)}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--onink)}.lang button[aria-pressed=true] small{color:var(--onink);opacity:.75}
+
+/* Buttons: ink for the main action, outline for the rest */
+button{background:var(--ink);color:var(--onink);border-radius:14px;font-weight:600;letter-spacing:.01em}
+button.ghost,.chips button,.seg button,.lang button,.sugbtn{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.lang button,.seg button{border:0}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--onink);border-color:var(--ink)}
+.seg{background:var(--blush);border-radius:14px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(43,36,32,.12)}
+.navbtn,.fbgo,.teaser-bar button,.lockcard .lk-go{background:var(--ink)!important;color:var(--onink)!important;border-radius:14px!important}
+.bigmic{background:var(--accent)!important;color:#fff!important;border-radius:16px!important}
+.bigmic[data-on="1"]{background:var(--ink)!important;color:var(--onink)!important}
+.smartnext{background:var(--ink)!important;color:var(--onink)!important}
+.f2fnext{background:var(--card)!important;color:var(--ink)!important}
+
+/* Cards: one surface, thin outline, no shadows or colored boxes */
+.card,.tpl,.hub-card,.tiles a,.lockcard,.today{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:none}
+.tpl[href="#feedback"]{background:var(--card)!important;border-color:var(--line)!important;border-left:3px solid var(--accent)!important}
+.tpl[href="#feedback"] b{font-size:20px}
+.tpl b{font-size:20px}
+.warn,.beta-badge,.teaser-bar,.tag{background:var(--blush)}
+.warn{border:1px solid var(--line)}
+.tagok{background:light-dark(#E7EBE0,#2B3325);color:var(--green)}
+.turn-me{border-left-color:var(--green)!important}.turn-them{border-left-color:var(--accent)!important}
+
+/* "Build my trip" card: an outline card with a dark button, not a big green block */
+.big{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px}
+.big h3{font-size:22px;color:var(--ink)}
+.big p{color:var(--soft);opacity:1;font-size:15px}
+.big span{background:var(--ink);color:var(--onink);border-radius:14px;padding:11px 18px}
+
+/* Icons: line icons in a quiet tile instead of glossy gradients */
+.ic,.ic.g,.ic.t,:root[data-theme=dark] .ic{background:transparent;border:1px solid var(--line);box-shadow:none;border-radius:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ic{background:transparent}}
+.ic svg{width:24px;height:24px}
+.ic svg *{stroke:var(--ink)}
+
+/* Today card */
+.today{margin-top:-22px;box-shadow:0 10px 28px rgba(43,36,32,.10)}
+.today .tk{color:var(--green)}
+.today .cd{color:var(--accent)}
+
+/* Bottom tabs */
+nav{background:var(--bg);border-top:1px solid var(--line)}
+nav a{color:light-dark(#8C8076,#8F8274)}
+nav a[aria-current=page]{color:var(--ink);background:transparent;font-weight:600}
+nav a svg{stroke-width:1.7}
+
+/* Photo hero, welcome and sign-up screens keep the cinematic photo; warmer text and a cream button */
+.hero-kicker{color:#EAD9C6}
+#welcome .go,#betaGate .go{background:#F5EFE6!important;color:#2B2420!important;border-radius:14px!important}
+#welcome .wl button[aria-pressed=true],#welcome .wt button[aria-pressed=true]{background:#F5EFE6;color:#2B2420}
+#welcome .wl button,#welcome .wt button,#betaGate input{border-radius:14px}
+
+/* Little inline icons that replace emoji (see washi.js) */
+.wi{display:inline-flex;vertical-align:-0.16em;width:1.05em;height:1.05em;margin-right:.3em}
+.wi svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wi:last-child{margin-right:0}
+.brand small{letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-ai{background:var(--ink);color:var(--onink);border-radius:14px;font-weight:600}
+.td-own{color:var(--green)}
+.today select{background:var(--bg);border-radius:12px}
+.hub-card:active{transform:none;background:var(--blush)}
