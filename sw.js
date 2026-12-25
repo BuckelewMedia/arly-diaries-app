@@ -1,6 +1,6 @@
 // Offline support: keeps the app's own files on the phone so it opens without signal.
 // Live data (maps, nearby search, AI) still needs a connection.
-const CACHE = 'arly-v43';
+const CACHE = 'arly-v44';
 const FILES = ['./', 'index.html', 'config.js', 'beta.js', 'web-shim.js', 'i18n.js', 'i18n-more.js', 'helpers.js', 'near.js',
   'general.js', 'tips.js', 'yen.js', 'guides.js', 'conv.js', 'trip-tools.js', 'icons.js', 'bookings.js', 'ask-arly.js', 'reel.js', 'refresh.js', 'teaser.js', 'refresh.css', 'washi.css', 'washi.js', 'help.js', 'hero-kyoto.jpg', 'trip-skytree.jpg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',

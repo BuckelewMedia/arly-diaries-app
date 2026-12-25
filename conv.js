@@ -31,35 +31,46 @@
     if (ctx.state === 'suspended') await ctx.resume();
     const src = ctx.createMediaStreamSource(stream);
     const proc = ctx.createScriptProcessor(4096, 1, 1);
-    const chunks = []; let heard = false, quietFor = 0, total = 0;
+    const chunks = []; let heard = false, quietFor = 0, total = 0, loudFor = 0, floor = 0, floorN = 0;
     const started = Date.now();
     proc.onaudioprocess = e => {
       const d = e.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d));
       let sum = 0; for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
       const rms = Math.sqrt(sum / d.length); onLevel && onLevel(rms);
       const dt = d.length / ctx.sampleRate; total += dt;
-      if (rms > 0.02) { heard = true; quietFor = 0; } else quietFor += dt;
-      // Stop by itself after ~1.3 s of quiet once someone has spoken, or after 20 s.
-      if ((heard && quietFor > 1.3 && total > 1) || total > 20 || (!heard && total > 8)) onAutoStop && onAutoStop();
+      // Learn the room's background level in the first moment, then count anything clearly above it as speech.
+      // (iPhones record quietly with noise reduction on, so a fixed loudness level missed normal voices.)
+      if (total < 0.35 && !heard) { floor = (floor * floorN + rms) / (floorN + 1); floorN++; }
+      const speaking = rms > Math.max(0.006, Math.min(0.03, floor * 2.5 + 0.004));
+      if (speaking) { loudFor += dt; quietFor = 0; if (loudFor > 0.15) heard = true; } else { quietFor += dt; loudFor = 0; }
+      // Stop by itself after ~1 s of quiet once someone has spoken, after 20 s, or after 6 s with no speech.
+      if ((heard && quietFor > 1.0 && total > 0.8) || total > 20 || (!heard && total > 6)) onAutoStop && onAutoStop();
     };
     src.connect(proc); proc.connect(ctx.destination);
-    rec = {stream, ctx, src, proc, chunks, rate: ctx.sampleRate, started, heardRef: () => heard};
+    rec = {stream, ctx, src, proc, chunks, rate: ctx.sampleRate, started, heardRef: () => heard, totalRef: () => total};
   }
-  function stopRecording() {
+  function stopRecording(manual) {
     if (!rec) return null;
     const r = rec; rec = null;
     try { r.proc.disconnect(); r.src.disconnect(); } catch (e) {}
     r.stream.getTracks().forEach(t => t.stop());
     try { r.ctx.close(); } catch (e) {}
-    if (!r.heardRef()) return {empty: true};
+    // If you tapped stop yourself, send what was recorded even if it sounded quiet; the AI decides if anyone spoke.
+    if (!r.heardRef() && !(manual && r.totalRef() > 0.6)) return {empty: true};
     // Join, downsample to 16 kHz mono, encode 16-bit WAV, base64.
     let len = 0; r.chunks.forEach(c => len += c.length);
     const all = new Float32Array(len); let o = 0; r.chunks.forEach(c => { all.set(c, o); o += c.length; });
-    const ratio = r.rate / 16000, outLen = Math.floor(all.length / ratio);
+    let lo = 0, hi = all.length; const win = Math.floor(r.rate * 0.05), keep = Math.floor(r.rate * 0.25);
+    const loud = i => { let m = 0; for (let j = i; j < Math.min(all.length, i + win); j++) m = Math.max(m, Math.abs(all[j])); return m > 0.015; };
+    while (lo + win < hi && !loud(lo)) lo += win;
+    while (hi - win > lo && !loud(hi - win)) hi -= win;
+    lo = Math.max(0, lo - keep); hi = Math.min(all.length, hi + keep);
+    const clip = hi - lo > r.rate * 0.4 ? all.subarray(lo, hi) : all;
+    const ratio = r.rate / 16000, outLen = Math.floor(clip.length / ratio);
     const pcm = new Int16Array(outLen);
     for (let i = 0; i < outLen; i++) {
-      const a = Math.floor(i * ratio), b = Math.min(all.length, Math.floor((i + 1) * ratio)); let s = 0;
-      for (let j = a; j < b; j++) s += all[j]; s = s / Math.max(1, b - a);
+      const a = Math.floor(i * ratio), b = Math.min(clip.length, Math.floor((i + 1) * ratio)); let s = 0;
+      for (let j = a; j < b; j++) s += clip[j]; s = s / Math.max(1, b - a);
       pcm[i] = Math.max(-32768, Math.min(32767, s * 32767));
     }
     const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
@@ -104,9 +115,9 @@ Reply with only this JSON: {"speaker":"","heard":"","japanese":"","meaning":""}`
     const a = A(); if (!a || !a.sample) { ui.msg(L(T.noAI)); return; }
     if (!audioOK || !navigator.mediaDevices?.getUserMedia) return fallbackTurn(ui);
     let stopped = false;
-    const finish = async () => {
+    const finish = async (manual) => {
       if (stopped) return; stopped = true; ui.state('thinking');
-      const audio = stopRecording();
+      const audio = stopRecording(manual === true);
       if (!audio || audio.empty) { ui.state('idle'); ui.msg(L(T.nothing)); return; }
       try {
         const o = await understand(audio);
@@ -160,9 +171,10 @@ Reply with only this JSON: {"speaker":"","heard":"","japanese":"","meaning":""}`
     btn: () => document.getElementById('smartMic'),
     state(st) {
       const b = this.btn(); if (!b) return; b.dataset.st = st;
-      const lb = b.firstChild;
-      if (st === 'listening') { b.querySelector('small').textContent = L(T.tapStop); lb.textContent = '■ ' + L(T.listening); }
-      else if (st === 'thinking') { lb.textContent = '⏳ ' + L(T.thinking); b.querySelector('small').textContent = ''; }
+      const lb = b.querySelector('.sm-l'), sm = b.querySelector('small');
+      if (!lb) { window.renderConvBar && renderConvBar(); return; }
+      if (st === 'listening') { lb.innerHTML = '<span class="sm-dot" aria-hidden="true"></span>' + L(T.listening); if (sm) sm.textContent = L(T.tapStop); }
+      else if (st === 'thinking') { lb.innerHTML = '<span class="sm-spin" aria-hidden="true"></span>' + L(T.thinking); if (sm) sm.textContent = ''; }
       else window.renderConvBar && renderConvBar();
     },
     level(v) { const b = this.btn(); if (b) b.style.setProperty('--lv', Math.min(1, v * 12).toFixed(2)); },
@@ -203,18 +215,18 @@ Reply with only this JSON: {"speaker":"","heard":"","japanese":"","meaning":""}`
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.smart) { const sm = document.getElementById('smartMic'); if (sm) { sm.scrollIntoView({behavior: 'smooth', block: 'center'}); sm.click(); } return; }
     if (b.dataset.f2f) { openF2F(); return; }
-    if (b.id === 'smartMic') { if (rec && pageUI.stopFn) pageUI.stopFn(); else if (b.dataset.st !== 'thinking') talkOnce(pageUI); }
+    if (b.id === 'smartMic') { if (rec && pageUI.stopFn) pageUI.stopFn(true); else if (b.dataset.st !== 'thinking') talkOnce(pageUI); }
     else if (b.id === 'f2fBtn') openF2F();
     else if (b.id === 'f2Close') closeF2F();
     else if (b.id === 'f2Rep') { if (lastTurn) { if (lastTurn.who === 'me') A().say(lastTurn.o.japanese); else A().sayMe(lastTurn.o.meaning); } }
-    else if (b.dataset.f2mic) { if (rec && f2fUI.stopFn) f2fUI.stopFn(); else if (f2f?.dataset.st !== 'thinking') talkOnce(f2fUI); }
+    else if (b.dataset.f2mic) { if (rec && f2fUI.stopFn) f2fUI.stopFn(true); else if (f2f?.dataset.st !== 'thinking') talkOnce(f2fUI); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && f2f) closeF2F(); });
 
   const css = document.createElement('style');
   css.textContent = `.smartrow{display:grid;gap:8px;margin-top:10px}
 .smartmic{width:100%;min-height:72px;border-radius:20px;background:#2e251e;color:#fffaf3;font-size:20px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;--lv:0;box-shadow:0 0 0 calc(var(--lv) * 10px) rgba(93,114,84,.35);transition:box-shadow .08s}
-.smartmic small{font-size:13px;font-weight:500;opacity:.85}
+.smartmic small{font-size:13px;font-weight:500;opacity:.85}\n.smartmic .sm-l{display:inline-flex;align-items:center;gap:10px}\n.sm-dot{width:12px;height:12px;border-radius:3px;background:currentColor;flex:none}\n.sm-spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;flex:none;animation:smspin .8s linear infinite}\n@keyframes smspin{to{transform:rotate(360deg)}}\n@media (prefers-reduced-motion:reduce){.sm-spin{animation:none}}
 .smartmic[data-st=listening]{background:#a84a3f}.smartmic[data-st=thinking]{background:#6b5a4c}
 .f2fbtn{width:100%;min-height:48px;border-radius:999px;font-weight:700}
 #f2f{position:fixed;inset:0;z-index:500;background:#fffaf3;display:grid;grid-template-rows:1fr auto 1fr;--lv:0}

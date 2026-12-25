@@ -225,7 +225,7 @@ function renderConvBar() {
   const meThem = `<button class="cv cv-me" data-conv="me">${hl(CONV.me)}<small>${hl(CONV.lang)}</small></button><button class="cv cv-them" data-conv="them">${hl(CONV.them)}<small lang="ja">日本語</small></button>`;
   if (window.ARLY_WEB) {
     el.innerHTML = `<h3 style="font-size:24px;margin:0">${hl(CONV.h)}</h3><p class="muted" style="margin:4px 0 10px">${hl(CONV.pw)}</p>
-    <div class="smartrow"><button class="smartmic" id="smartMic">${hl(CONV.smart)}<small>${hl(CONV.smartS)}</small></button><button class="ghost f2fbtn" id="f2fBtn">${hl(CONV.f2f)}</button><label class="ghost f2fbtn scanbtn">${hl(CONV.scan)}<input type="file" id="ph2" accept="image/*" capture="environment" hidden></label></div><p class="muted" id="smartStatus" role="status" style="margin:8px 0 0"></p>`;
+    <div class="smartrow"><button class="smartmic" id="smartMic"><span class="sm-l">${hl(CONV.smart)}</span><small>${hl(CONV.smartS)}</small></button><button class="ghost f2fbtn" id="f2fBtn">${hl(CONV.f2f)}</button><label class="ghost f2fbtn scanbtn">${hl(CONV.scan)}<input type="file" id="ph2" accept="image/*" capture="environment" hidden></label></div><p class="muted" id="smartStatus" role="status" style="margin:8px 0 0"></p>`;
     const sm = document.getElementById('convSmall'); if (sm) sm.innerHTML = `<div class="convsmall">${meThem}</div>`;
     const ts = document.getElementById('typeSum'); if (ts) ts.textContent = hl(CONV.type);
     return;
