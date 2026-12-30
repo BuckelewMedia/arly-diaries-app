@@ -39,7 +39,7 @@
       <label>${W('email')}<input id="bgEmail" type="email" inputmode="email" autocomplete="email" required maxlength="120"></label>
       <p class="bgErr" id="bgErr" role="alert"></p><button class="go" id="bgGo">${W('go')}</button></form>
       <button class="bgLook" id="bgLook">${W('look')}</button>
-      <p class="bgSmall">🔒 ${W('priv')}</p><p class="bgSmall">${W('back')}</p>`;
+      <p class="bgSmall">🔒 ${W('priv')}</p><p class="bgSmall">${W('back')}</p>${window.arlyPixelNote ? arlyPixelNote() : ''}`;
     else if (view === 'yay') body = `<span class="bg-k">${W('k')}</span><h2>${W('yay').replace('{n}', extra)}</h2><p>${W('yayP')}</p><button class="go" id="bgDone">${W('start')}</button>`;
     else body = `<span class="bg-k">${W('k')}</span><h2>${W('full')}</h2><p>${W('fullP')}</p><button class="bgLook" id="bgLook">${W('look')}</button>`;
     el.innerHTML = `<div class="wimg"></div><div class="wbody">${body}</div>`;
@@ -66,8 +66,8 @@
     try {
       const r = await post({join: {name, email, lang: lang()}});
       let d = null; try { d = await r.json(); } catch (x) {}
-      if (d && d.pass) { set(KEY, d.pass); set(SPOT, d.spot); set(CHECKED, Date.now()); set('ad-browse', null); gate('yay', d.spot); loadContent(); document.dispatchEvent(new Event('arly-unlocked')); }
-      else if (d && d.full) { set('ad-waitlisted', 1); set('ad-browse', 1); gate('full'); }
+      if (d && d.pass) { set(KEY, d.pass); set(SPOT, d.spot); set(CHECKED, Date.now()); set('ad-browse', null); gate('yay', d.spot); loadContent(); if (!d.back) document.dispatchEvent(new Event('arly-joined')); document.dispatchEvent(new Event('arly-unlocked')); }
+      else if (d && d.full) { set('ad-waitlisted', 1); set('ad-browse', 1); gate('full'); document.dispatchEvent(new Event('arly-waitlisted')); }
       else if ((d && d.setup === false) || (r.status === 400 && !(d && d.v >= 5))) { set(KEY, 'open'); close(); document.dispatchEvent(new Event('arly-unlocked')); } // helper not set up yet: let them in for now
       else { err.textContent = W('bad'); b.disabled = false; }
     } catch (x) { err.textContent = W('net'); b.disabled = false; }
