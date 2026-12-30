@@ -26,3 +26,5 @@ no friends' names, no home addresses. Location stays on the traveler's phone and
 only sent to OpenStreetMap (for nearby search) and, if AI help is used, to the AI helper.
 
 Map data © OpenStreetMap contributors.
+
+Updated Dec 30
